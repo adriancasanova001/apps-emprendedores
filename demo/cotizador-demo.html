@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <title>Cotizador (demo)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#eef6f5">
+<meta name="theme-color" content="#edf6f3">
+<script>
+var TEMAKEY = "ord_cot_tema";
+(function () { var t = "claro"; try { t = localStorage.getItem(TEMAKEY) || "claro"; } catch (e) {} if (t !== "auto") document.documentElement.setAttribute("data-tema", t === "oscuro" ? "oscuro" : "claro"); })();
+</script>
 <meta name="description" content="Arma cotizaciones en segundos desde el celular y envíalas por WhatsApp o PDF. Funciona sin internet.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cotizador">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
@@ -255,6 +260,11 @@ header.top .seg button{flex:1;padding:0 4px;font-size:12.5px;min-width:0}
 .seg-fila{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--borde)}
 .seg-fila .btn{width:auto;margin:0;padding:0 18px;min-height:44px}
 label.mini.un{flex:0 0 96px;min-width:96px}
+.franja{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:18px;padding:10px 12px;margin-bottom:14px;font-weight:700;font-size:14px}
+.franja .btn{width:auto;margin:0;min-height:44px;padding:0 14px;flex:none}
+.fr-ok{background:var(--ok-fondo);color:var(--ok)}
+.fr-aviso{background:var(--aviso-fondo);color:var(--aviso)}
+.fr-mal{background:var(--mal-fondo);color:var(--mal)}
 :root{--primario:#0f766e;--grad:var(--primario);--brillo:none;--brillo-c:none;--grad-calido:#f59e0b}
 .btn.cal{color:#1b2430;box-shadow:none}
 .btn.pri,.seg button.sel{box-shadow:none}
@@ -463,6 +473,7 @@ var CotPDF = (function () {
 var PRO = true;
 var NOMBRE = "Cotizador";
 var DEMO = true;
+var LINEA_PRO = false;
 var VERSION = "1.0", KEY = DEMO ? "ord_cot_demo" : "ord_cot_datos", APPKEY = "COTIZADOR";
 var COLORES = ["#0f766e", "#2563eb", "#7c3aed", "#db2777", "#dc2626", "#ea580c", "#ca8a04", "#475569"];
 var RUBROS = PRO ? [["mat", "Materiales o productos", "Buscar en mi catálogo…"], ["mo", "Mano de obra o servicios", "Buscar servicio…"], ["gg", "Gastos y traslados", "Buscar gasto…"]] : [["mat", "Ítems", ""]];
@@ -566,7 +577,7 @@ function limpiarCot(x) {
 function cargar() { try { var s = localStorage.getItem(KEY); if (s) return migrar(JSON.parse(s)); } catch (e) {} return nuevoE(); }
 var E = cargar(), tab = "cots", ed = null, edNuevo = false, busq = "";
 function guardar() {
-  try { localStorage.setItem(KEY, JSON.stringify(E)); return true; }
+  try { localStorage.setItem(KEY, JSON.stringify(E)); lineaCambio(); return true; }
   catch (e) { aviso("No se pudo guardar: el celular no tiene espacio. Descarga tu respaldo."); return false; }
 }
 function tema() { var c = E.neg.color; if (/^#[0-9a-fA-F]{6}$/.test(c)) document.documentElement.style.setProperty("--primario", c); }
@@ -607,7 +618,7 @@ function listaCots(q) {
   if (!l.length) return '<p class="nota c">' + (q ? "No hay cotizaciones con ese nombre." : "Aún no tienes cotizaciones. Toca «Nueva cotización».") + "</p>";
   return l.map(function (c) {
     var t = calc(c).total, st = estadoDe(c);
-    return '<button class="fila" data-a="abrir" data-id="' + esc(c.id) + '"><span class="th"><i>' + esc((c.cli && c.cli.n || "?").trim().charAt(0).toUpperCase() || "?") + '</i></span><span class="tx"><b>' + esc(c.cli && c.cli.n || "Sin cliente") + "</b><small>" + esc(c.num) + " · " + fecha(c.fecha) + (PRO ? ' · <span class="chip ' + st + '">' + ESTADOS[st] + "</span>" : "") + '</small></span><span class="pr">' + clp(t) + "</span></button>";
+    return '<button class="fila" data-a="abrir" data-id="' + esc(c.id) + '"><span class="th"><i>' + esc((c.cli && c.cli.n || "?").trim().charAt(0).toUpperCase() || "?") + '</i></span><span class="tx"><b>' + esc(c.cli && c.cli.n || "Sin cliente") + "</b><small>" + esc(c.num) + " · " + fecha(c.fecha) + (PRO ? ' · <span class="chip ' + st + '">' + ESTADOS[st] + "</span>" : "") + lineaChip(c) + '</small></span><span class="pr">' + clp(t) + "</span></button>";
   }).join("");
 }
 function avisoRespaldo() {
@@ -638,6 +649,7 @@ function vistaCots() {
   var monto = delMes.reduce(function (s, c) { return s + calc(c).total; }, 0);
   var h = '<section class="card hero"><span class="eyebrow">COTIZACIONES</span><h1>' + esc(E.neg.nombre || "Tu negocio") + '</h1><p class="sub">Arma una cotización en segundos y envíala por WhatsApp o PDF.</p><button class="btn cal" data-a="nueva">+ Nueva cotización</button></section>';
   h += '<div class="stats"><div class="stat"><b>' + E.cots.length + "</b><span>cotizaciones</span></div><div class=\"stat\"><b>" + delMes.length + "</b><span>este mes</span></div><div class=\"stat\"><b class=\"av\" style=\"font-size:20px\">" + clp(monto) + "</b><span>cotizado en el mes</span></div></div>";
+  h = lineaFranja() + h + lineaNovedades();
   if (DEMO) h += '<div class="alerta"><b>Versión de prueba:</b> puedes hacer ' + LIM_DEMO + " cotizaciones (llevas " + Math.min(demoUsadas(), LIM_DEMO) + '). Los PDF y mensajes salen con la marca DEMO.<a class="btn cal" style="width:100%;margin-top:8px" target="_blank" rel="noopener" href="' + linkComprar() + '">Comprar la versión completa</a></div>';
   h += avisoRespaldo() + resumenCierre() + seguimiento();
   if (!E.neg.nombre || !E.neg.logo) h += '<div class="alerta">Para que tus cotizaciones se vean profesionales, ' + (!E.neg.nombre ? "pon el nombre de tu negocio y " : "") + 'sube tu <b>logo</b>.<button class="btn" data-a="logo" style="margin-top:8px">Subir mi logo ahora</button></div>';
@@ -651,7 +663,7 @@ function nuevaCot() {
 }
 function abrirEd(id) {
   if (id) { var c = E.cots.filter(function (x) { return x.id === id; })[0]; if (!c) return; ed = JSON.parse(JSON.stringify(c)); edNuevo = false; }
-  else { if (DEMO && demoUsadas() >= LIM_DEMO) return hojaPagar(MSG_LIM); ed = nuevaCot(); edNuevo = true; if (!PRO) ed.items.push({ id: uid(), n: "", c: 1, p: 0, k: 0, r: "mat" }); }
+  else { if (soloLectura()) return hojaPausa(); if (DEMO && demoUsadas() >= LIM_DEMO) return hojaPagar(MSG_LIM); ed = nuevaCot(); edNuevo = true; if (!PRO) ed.items.push({ id: uid(), n: "", c: 1, p: 0, k: 0, r: "mat" }); }
   pintarEd();
 }
 function filaItem(it, ix) {
@@ -710,6 +722,7 @@ function recalc() {
   }
 }
 function guardarEd(silencio) {
+  if (soloLectura()) { if (!silencio) hojaPausa(); return false; }
   var c = ed;
   c.items = c.items.filter(function (it) { return it.n.trim() || it.p > 0; });
   if (!c.items.length && !c.cli.n.trim()) { return false; }
@@ -797,7 +810,7 @@ function abrirEnviar() {
   ed.items = ed.items.filter(function (it) { return it.n.trim() || it.p > 0; });
   guardarEd(true);
   var r = calc(ed), h = "<h2>Enviar " + esc(ed.num) + "</h2><p class=\"nota\">" + esc(ed.cli.n || "Sin cliente") + " · <b>" + clp(r.total) + "</b></p>";
-  h += '<a class="btn wa" data-a="wa" target="_blank" rel="noopener" href="https://wa.me/' + telWA(ed.cli.tel) + "?text=" + encodeURIComponent(textoWA(ed)) + '">Enviar texto por WhatsApp</a>';
+  h += '<a class="btn wa" data-a="wa" target="_blank" rel="noopener" href="https://wa.me/' + telWA(ed.cli.tel) + "?text=" + encodeURIComponent(textoWA(ed)) + '">Enviar texto por WhatsApp</a>' + lineaBotonEnviar();
   h += '<button class="btn pri" data-a="pdfCompartir">Compartir PDF</button><button class="btn" data-a="pdfBajar">Descargar PDF</button><button class="btn" data-a="copiarTxt">Copiar texto</button>';
   if (PRO) {
     h += '<label class="l" for="st">Estado</label><select id="st" data-f="estado">' + Object.keys(ESTADOS).filter(function (k) { return k !== "vencida"; }).map(function (k) { return '<option value="' + k + '"' + (ed.estado === k ? " selected" : "") + ">" + ESTADOS[k] + "</option>"; }).join("") + "</select>";
@@ -980,6 +993,8 @@ function vistaAj() {
   var h = '<div class="cab"><h1>Ajustes</h1></div><div class="card"><h2>Tu negocio</h2>' + inp("nombre", "Nombre del negocio", "Ej.: Eléctrica Soto") + inp("rut", "RUT (opcional)", "12.345.678-9") + inp("dir", "Dirección o ciudad", "") + inp("tel", "Teléfono", "+56 9…") + inp("mail", "Correo", "", "email");
   h += '<label class="l">Color</label><div class="colores">' + COLORES.map(function (c) { return '<button class="col' + (c === n.color ? " on" : "") + '" style="background:' + c + '" data-a="color" data-c="' + c + '" aria-label="Color ' + c + '"></button>'; }).join("") + "</div>";
   h += '<label class="l">Logo (sale en el PDF)</label><div class="fotoed"><span class="th">' + (n.logo ? '<img src="' + esc(n.logo) + '" alt="">' : "<i>" + esc((n.nombre || "?").charAt(0).toUpperCase()) + "</i>") + '</span><div><button class="btn" style="margin:0" data-a="logo">' + (n.logo ? "Cambiar logo" : "Subir logo") + "</button>" + (n.logo ? '<button class="lnk" data-a="quitarLogo">Quitar</button>' : "") + "</div></div></div>";
+  var tm = "claro"; try { tm = localStorage.getItem(TEMAKEY) || "claro"; } catch (e) {}
+  h += '<div class="card"><h2>Apariencia</h2><label class="l" for="a-tema">Colores de la app</label><select id="a-tema"><option value="claro"' + (tm === "claro" ? " selected" : "") + '>Claro</option><option value="oscuro"' + (tm === "oscuro" ? " selected" : "") + '>Oscuro</option><option value="auto"' + (tm === "auto" ? " selected" : "") + ">Automático (como el celular)</option></select></div>";
   h += '<div class="card"><h2>Mis cotizaciones</h2><div class="dos"><div><label class="l" for="a-val">Validez (días)</label><input id="a-val" data-c="validez" inputmode="numeric" value="' + f.validez + '"></div><div><label class="l" for="a-cor">Próximo número</label><input id="a-cor" data-c="correl" inputmode="numeric" value="' + f.correl + '"></div></div>';
   h += '<label class="l" for="a-modo">Mis precios normalmente…</label><select id="a-modo" data-c="modo"><option value="mas"' + (f.modo === "mas" ? " selected" : "") + '>no incluyen IVA</option><option value="con"' + (f.modo === "con" ? " selected" : "") + '>ya incluyen IVA</option><option value="exento"' + (f.modo === "exento" ? " selected" : "") + '>son exentos de IVA</option><option value="hon"' + (f.modo === "hon" ? " selected" : "") + '>son el valor bruto de una boleta de honorarios</option></select>';
   h += '<label class="l" for="a-pie">Texto al pie (opcional)</label><textarea id="a-pie" data-n="pie" maxlength="300" placeholder="Ej.: Gracias por confiar en nosotros.">' + esc(n.pie) + '</textarea><label class="l" for="a-hon">Retención de honorarios (%)</label><input id="a-hon" data-c="honTasa" inputmode="decimal" value="' + esc(tasaTxt(f.honTasa)) + '"><p class="nota">Solo se usa si cotizas como boleta de honorarios. Tasa oficial del SII: 2026 15,25 %, 2027 16 %, 2028 17 %. Cambia cada año: actualízala en enero.</p></div>';
@@ -989,8 +1004,9 @@ function vistaAj() {
     h += '<div class="dos"><div><label class="l" for="a-ant">Anticipo (%)</label><input id="a-ant" data-c="anticipo" inputmode="numeric" value="' + f.anticipo + '"></div><div></div></div>';
     h += '<div class="dos"><div><label class="l" for="a-mm">Margen mínimo (%)</label><input id="a-mm" data-c="mmin" inputmode="numeric" value="' + f.mmin + '"></div><div><label class="l" for="a-mo">Margen objetivo (%)</label><input id="a-mo" data-c="mobj" inputmode="numeric" value="' + f.mobj + '"></div></div></div>';
   }
+  h += lineaAjustes();
   h += '<div class="card"><h2>Respaldo</h2><p class="nota">Descarga tus datos en un archivo. Guárdalo en tu correo o Drive.</p><button class="btn pri" data-a="exportar">Descargar respaldo</button><button class="btn" data-a="importar">Cargar un respaldo</button><button class="btn" data-a="csv">Exportar historial a Excel (CSV)</button></div>';
-  if (!DEMO) h += '<div class="card"><h2>Tu código de celular</h2><p class="nota">Lo usa tu vendedor para activar la app.</p><p style="font:700 22px ui-monospace,Consolas,monospace;letter-spacing:2px;margin:0">' + esc(Activacion.codigoCelular()) + '</p></div>';
+  if (!DEMO && !LINEA_PRO) h += '<div class="card"><h2>Tu código de celular</h2><p class="nota">Lo usa tu vendedor para activar la app.</p><p style="font:700 22px ui-monospace,Consolas,monospace;letter-spacing:2px;margin:0">' + esc(Activacion.codigoCelular()) + '</p></div>';
   h += '<div class="card"><h2>Borrar todo</h2><button class="btn mal" data-a="borrar">Borrar mis datos de este celular</button></div>';
   h += '<p class="sii">⚠ ' + NOMBRE + " no emite boletas ni facturas del SII. Es una herramienta para preparar cotizaciones.</p>";
   return h;
@@ -1016,9 +1032,9 @@ function importar(file) {
   r.onload = function () {
     try {
       var d = JSON.parse(r.result);
-      if (d.app && d.app !== APPKEY) return aviso("Ese respaldo es de otra app.");
+      if (d.app && d.app !== APPKEY && !(LINEA_PRO && d.app === "COTIZADOR")) return aviso("Ese respaldo es de otra app.");
       if (!confirm("Se reemplazarán los datos de este celular con los del respaldo. ¿Seguro?")) return;
-      E = migrar(d); guardar(); tema(); pintar(); aviso("Respaldo cargado.");
+      E = migrar(d); lineaTrasImportar(); guardar(); tema(); pintar(); aviso("Respaldo cargado.");
     } catch (e) { aviso("No pude leer ese archivo."); }
   };
   r.readAsText(file);
@@ -1156,13 +1172,14 @@ function pintar() {
   var t = [["cots", "Cotizar"], ["cli", "Clientes"]]; if (PRO) t.push(["cat", "Catálogo"]); t.push(["ayuda", "Ayuda"]); t.push(["aj", "Ajustes"]);
   $("tabs").innerHTML = t.map(function (x) { return '<button data-a="tab" data-t="' + x[0] + '" class="' + (tab === x[0] ? "sel" : "") + '">' + x[1] + "</button>"; }).join("");
   var h = tab === "cots" ? vistaCots() : tab === "cli" ? vistaClientes() : tab === "cat" ? vistaCat() : tab === "ayuda" ? vistaAyuda() : vistaAj();
-  h += '<p class="pie">' + NOMBRE + " v" + VERSION + " · " + (DEMO ? "Versión de prueba (DEMO)" : "Licencia de uso personal") + " · Ordenaíto</p>";
+  h += '<p class="pie">' + NOMBRE + " v" + VERSION + " · " + (DEMO ? "Versión de prueba (DEMO)" : LINEA_PRO ? "Plan mensual" : "Licencia de uso personal") + " · Ordenaíto</p>";
   $("app").innerHTML = h; window.scrollTo(0, 0);
 }
 document.addEventListener("click", function (e) {
   var b = e.target.closest("[data-a]");
   if (!b) return;
   var a = b.getAttribute("data-a"), id = b.getAttribute("data-id"), ix = +b.getAttribute("data-ix");
+  if (a.slice(0, 2) === "ln") return lineaClick(a, b, id);
   if (a === "tab") { tab = b.getAttribute("data-t"); pintar(); }
   else if (a === "verTut") abrirTut();
   else if (a === "tourSig") tourAvanzar(false);
@@ -1184,8 +1201,8 @@ document.addEventListener("click", function (e) {
     ed.items = JSON.parse(JSON.stringify(l[0].items)).map(function (x) { x.id = uid(); return x; }); ed.proyecto = ed.proyecto || l[0].proyecto || ""; ed.lugar = ed.lugar || l[0].lugar || "";
     pintarEd(); aviso("Cargué la última cotización de " + l[0].cli.n + ". Ajusta cantidades y precios.");
   }
-  else if (a === "duplicar") { if (DEMO && demoUsadas() >= LIM_DEMO) return hojaPagar(MSG_LIM); guardarEd(true); var cp = JSON.parse(JSON.stringify(ed)); cp.id = uid(); cp.num = "COT-" + pad(E.cfg.correl, 4); cp.fecha = hoyISO(); cp.estado = "borrador"; ed = cp; edNuevo = true; pintarEd(); aviso("Duplicada como " + cp.num + "."); }
-  else if (a === "eliminar") { if (confirm("¿Eliminar esta cotización? No se puede deshacer.")) { E.cots = E.cots.filter(function (x) { return x.id !== ed.id; }); guardar(); cerrarEd(); } }
+  else if (a === "duplicar") { if (soloLectura()) return hojaPausa(); if (DEMO && demoUsadas() >= LIM_DEMO) return hojaPagar(MSG_LIM); guardarEd(true); var cp = JSON.parse(JSON.stringify(ed)); cp.id = uid(); cp.num = "COT-" + pad(E.cfg.correl, 4); cp.fecha = hoyISO(); cp.estado = "borrador"; ed = cp; edNuevo = true; pintarEd(); aviso("Duplicada como " + cp.num + "."); }
+  else if (a === "eliminar") { if (soloLectura()) return hojaPausa(); if (confirm("¿Eliminar esta cotización? No se puede deshacer.")) { E.cots = E.cots.filter(function (x) { return x.id !== ed.id; }); guardar(); cerrarEd(); } }
   else if (a === "enviar") abrirEnviar();
   else if (a === "wa") { marcarEnviada(); }
   else if (a === "pdfCompartir") { marcarEnviada(); compartirPDF(); }
@@ -1196,7 +1213,7 @@ document.addEventListener("click", function (e) {
   else if (a === "editCli") abrirCli(id);
   else if (a === "guardarCli") guardarCli();
   else if (a === "borrarCli") { if (confirm("¿Eliminar este cliente? Sus cotizaciones se mantienen.")) { E.clientes = E.clientes.filter(function (x) { return x.id !== edCli.id; }); guardar(); $("hoja").className = ""; pintar(); } }
-  else if (a === "impXls") { if (DEMO) return hojaPagar("Importar desde Excel está en la versión completa."); $("f-xls").click(); }
+  else if (a === "impXls") { if (soloLectura()) return hojaPausa(); if (DEMO) return hojaPagar("Importar desde Excel está en la versión completa."); $("f-xls").click(); }
   else if (a === "plantillaXls") plantillaCSV();
   else if (a === "packs") abrirPacks();
   else if (a === "addPack") addPack(id);
@@ -1210,8 +1227,8 @@ document.addEventListener("click", function (e) {
   else if (a === "plant") { E.neg.terminos = PLANTILLAS[b.getAttribute("data-p")]; guardar(); pintar(); aviso("Plantilla cargada. Puedes editarla."); }
   else if (a === "exportar") { if (DEMO) return hojaPagar("El respaldo está en la versión completa."); exportar(); }
   else if (a === "csv") { if (DEMO) return hojaPagar("Exportar a Excel está en la versión completa."); exportarCSV(); }
-  else if (a === "importar") { if (DEMO) return hojaPagar("Cargar respaldos está en la versión completa."); $("f-resp").click(); }
-  else if (a === "borrar") { if (confirm("Se borrarán todas tus cotizaciones, clientes y ajustes de este celular. ¿Seguro?")) { E = nuevoE(); guardar(); tema(); tab = "cots"; pintar(); aviso("Datos borrados."); } }
+  else if (a === "importar") { if (soloLectura()) return hojaPausa(); if (DEMO) return hojaPagar("Cargar respaldos está en la versión completa."); $("f-resp").click(); }
+  else if (a === "borrar") { if (confirm("Se borrarán todas tus cotizaciones, clientes y ajustes de este celular. ¿Seguro?")) { E = nuevoE(); lineaReset(); guardar(); tema(); tab = "cots"; pintar(); aviso("Datos borrados."); } }
 });
 document.addEventListener("input", function (e) {
   var t = e.target;
@@ -1233,6 +1250,7 @@ document.addEventListener("input", function (e) {
 document.addEventListener("change", function (e) {
   var t = e.target, f = t.files && t.files[0];
   if (t.id === "c-n" && ed) autocompletarCliente();
+  if (t.id === "a-tema") { try { localStorage.setItem(TEMAKEY, t.value); } catch (e) {} if (t.value === "auto") document.documentElement.removeAttribute("data-tema"); else document.documentElement.setAttribute("data-tema", t.value); }
   if (t.id === "c-r" || t.id === "a-rut" || t.id === "k-r") revisarRut(t);
   if (t.id === "c-lp" || t.id === "a-lp") revisarLink(t);
   if (t.getAttribute && t.getAttribute("data-f") === "estado") { ed.estado = t.value; guardarEd(true); }
@@ -1244,7 +1262,19 @@ document.addEventListener("change", function (e) {
   t.value = "";
 });
 document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
-function arrancarApp() { tema(); pintar(); if (!tutVisto()) abrirTut(); }
+function lineaCambio() {}
+function lineaIniciar() {}
+function lineaChip() { return ""; }
+function lineaNovedades() { return ""; }
+function lineaFranja() { return ""; }
+function lineaAjustes() { return ""; }
+function lineaBotonEnviar() { return ""; }
+function lineaClick() {}
+function lineaReset() {}
+function lineaTrasImportar() {}
+function soloLectura() { return false; }
+function proArrancar() {}
+function arrancarApp() { tema(); if (LINEA_PRO) return proArrancar(); pintar(); if (!tutVisto()) abrirTut(); lineaIniciar(); }
 Activacion.iniciar(arrancarApp);
 </script>
 </body>

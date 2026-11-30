@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <title>Cotizador</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#eef6f5">
+<meta name="theme-color" content="#edf6f3">
+<script>
+var TEMAKEY = "ord_cot_tema";
+(function () { var t = "claro"; try { t = localStorage.getItem(TEMAKEY) || "claro"; } catch (e) {} if (t !== "auto") document.documentElement.setAttribute("data-tema", t === "oscuro" ? "oscuro" : "claro"); })();
+</script>
 <meta name="description" content="Arma cotizaciones en segundos desde el celular y envíalas por WhatsApp o PDF. Funciona sin internet.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1323,6 +1327,8 @@ function vistaAj() {
   var h = '<div class="cab"><h1>Ajustes</h1></div><div class="card"><h2>Tu negocio</h2>' + inp("nombre", "Nombre del negocio", "Ej.: Eléctrica Soto") + inp("rut", "RUT (opcional)", "12.345.678-9") + inp("dir", "Dirección o ciudad", "") + inp("tel", "Teléfono", "+56 9…") + inp("mail", "Correo", "", "email");
   h += '<label class="l">Color</label><div class="colores">' + COLORES.map(function (c) { return '<button class="col' + (c === n.color ? " on" : "") + '" style="background:' + c + '" data-a="color" data-c="' + c + '" aria-label="Color ' + c + '"></button>'; }).join("") + "</div>";
   h += '<label class="l">Logo (sale en el PDF)</label><div class="fotoed"><span class="th">' + (n.logo ? '<img src="' + esc(n.logo) + '" alt="">' : "<i>" + esc((n.nombre || "?").charAt(0).toUpperCase()) + "</i>") + '</span><div><button class="btn" style="margin:0" data-a="logo">' + (n.logo ? "Cambiar logo" : "Subir logo") + "</button>" + (n.logo ? '<button class="lnk" data-a="quitarLogo">Quitar</button>' : "") + "</div></div></div>";
+  var tm = "claro"; try { tm = localStorage.getItem(TEMAKEY) || "claro"; } catch (e) {}
+  h += '<div class="card"><h2>Apariencia</h2><label class="l" for="a-tema">Colores de la app</label><select id="a-tema"><option value="claro"' + (tm === "claro" ? " selected" : "") + '>Claro</option><option value="oscuro"' + (tm === "oscuro" ? " selected" : "") + '>Oscuro</option><option value="auto"' + (tm === "auto" ? " selected" : "") + ">Automático (como el celular)</option></select></div>";
   h += '<div class="card"><h2>Mis cotizaciones</h2><div class="dos"><div><label class="l" for="a-val">Validez (días)</label><input id="a-val" data-c="validez" inputmode="numeric" value="' + f.validez + '"></div><div><label class="l" for="a-cor">Próximo número</label><input id="a-cor" data-c="correl" inputmode="numeric" value="' + f.correl + '"></div></div>';
   h += '<label class="l" for="a-modo">Mis precios normalmente…</label><select id="a-modo" data-c="modo"><option value="mas"' + (f.modo === "mas" ? " selected" : "") + '>no incluyen IVA</option><option value="con"' + (f.modo === "con" ? " selected" : "") + '>ya incluyen IVA</option><option value="exento"' + (f.modo === "exento" ? " selected" : "") + '>son exentos de IVA</option><option value="hon"' + (f.modo === "hon" ? " selected" : "") + '>son el valor bruto de una boleta de honorarios</option></select>';
   h += '<label class="l" for="a-pie">Texto al pie (opcional)</label><textarea id="a-pie" data-n="pie" maxlength="300" placeholder="Ej.: Gracias por confiar en nosotros.">' + esc(n.pie) + '</textarea><label class="l" for="a-hon">Retención de honorarios (%)</label><input id="a-hon" data-c="honTasa" inputmode="decimal" value="' + esc(tasaTxt(f.honTasa)) + '"><p class="nota">Solo se usa si cotizas como boleta de honorarios. Tasa oficial del SII: 2026 15,25 %, 2027 16 %, 2028 17 %. Cambia cada año: actualízala en enero.</p></div>';
@@ -1578,6 +1584,7 @@ document.addEventListener("input", function (e) {
 document.addEventListener("change", function (e) {
   var t = e.target, f = t.files && t.files[0];
   if (t.id === "c-n" && ed) autocompletarCliente();
+  if (t.id === "a-tema") { try { localStorage.setItem(TEMAKEY, t.value); } catch (e) {} if (t.value === "auto") document.documentElement.removeAttribute("data-tema"); else document.documentElement.setAttribute("data-tema", t.value); }
   if (t.id === "c-r" || t.id === "a-rut" || t.id === "k-r") revisarRut(t);
   if (t.id === "c-lp" || t.id === "a-lp") revisarLink(t);
   if (t.getAttribute && t.getAttribute("data-f") === "estado") { ed.estado = t.value; guardarEd(true); }
