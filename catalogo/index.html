@@ -355,26 +355,28 @@ function marcarSusp(v){
   suspMarca = !!v;
   lsSet(K_SUSP, v ? "1" : ""); idbEscribir(K_SUSP, v ? "1" : "");
 }
-function verificarBloqueo(){
-  if (bloqueoVerificado) return;
+function verificarBloqueo(forzar, cb){
+  function fin(r){ if (cb){ try { cb(r); } catch(e){} } }
+  if (bloqueoVerificado && !forzar) return fin("error");
   bloqueoVerificado = true;
   try {
-    if (typeof fetch !== "function") return;
+    if (typeof fetch !== "function") return fin("error");
     var huella = huellaBloqueo(celular, APP_ID);
     var url = new URL("../licencias/bloqueos.json", location.href) + "?t=" + Date.now();
     fetch(url, {cache: "no-store"}).then(function(r){
       if (!r.ok) throw new Error("http");
       return r.json();
     }).then(function(d){
-      if (!d || !Array.isArray(d.bloqueos)) return;
+      if (!d || !Array.isArray(d.bloqueos)) return fin("error");
       var esta = d.bloqueos.some(function(b){ return b && b.app === APP_ID && b.h === huella; });
-      if (esta){ marcarSusp(true); pantallaSuspension(); }
+      if (esta){ marcarSusp(true); pantallaSuspension(); fin("bloqueado"); }
       else {
         marcarSusp(false);
         if (suspMostrada) arrancar();
+        fin("libre");
       }
-    }).catch(function(){  });
-  } catch(e){}
+    }).catch(function(){ fin("error");  });
+  } catch(e){ fin("error"); }
 }
 function leerHash(){
   try {
@@ -449,6 +451,7 @@ function estilos(){
     ".act-cod{font:700 34px/1.2 ui-monospace,Consolas,'Courier New',monospace;letter-spacing:2px;text-align:center;color:var(--primario,#0f766e);padding:14px 0;overflow-wrap:anywhere}" +
     ".act-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;padding:0 16px;border-radius:10px;border:1px solid var(--borde,#d8dee5);background:var(--tarjeta,#fff);color:var(--texto,#1b2430);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}" +
     ".act-btn.pri{background:var(--primario,#0f766e);border-color:var(--primario,#0f766e);color:var(--sobre-primario,#fff)}" +
+    ".act-btn:disabled{opacity:.6;cursor:default}" +
     ".act-btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}" +
     "#act-pantalla input{width:100%;min-height:48px;border:1px solid var(--borde,#d8dee5);background:var(--campo,#fff);color:inherit;border-radius:10px;padding:8px 12px;font:600 20px ui-monospace,Consolas,monospace;letter-spacing:1px;text-transform:uppercase;text-align:center}" +
     "#act-pantalla input:focus,.act-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--primario,#0f766e) 45%,transparent);outline-offset:1px}" +
@@ -460,30 +463,33 @@ function estilos(){
 function pantallaSuspension(){
   if (suspMostrada) return;
   suspMostrada = true;
-  estilos();
-  document.body.classList.add("act-bloq");
-  var texto = "Hola, mi app " + APP_NOMBRE + " aparece suspendida. Mi código es " + conGuion(celular);
-  var el = document.createElement("div"); el.id = "act-pantalla";
-  el.innerHTML =
-    '<div class="act-cont">' +
-    '<h1>Tu licencia está suspendida</h1>' +
-    '<p class="act-suave" style="font-size:16px">Contacta a tu vendedor para reactivarla.</p>' +
-    '<div class="act-card">' +
-    '<a class="act-btn wa" id="act-wa" target="_blank" rel="noopener" href="https://wa.me/' + esc(WHATSAPP_VENDEDOR) + '?text=' + encodeURIComponent(texto) + '">Escribir por WhatsApp</a></div>' +
-    '<p class="act-suave" style="text-align:center;margin-top:16px">Tus datos siguen guardados en este celular.<br>' + esc(APP_NOMBRE) + '</p>' +
-    '</div>';
-  document.body.appendChild(el);
+  var el = armarPantalla("", true);
+  var errS = el.querySelector("#act-err");
+  var inpS = el.querySelector("#act-in");
+  conectarPantalla(el, errS, inpS, "", true);
 }
 function pantalla(mensajeInicial){
+  var el = armarPantalla(mensajeInicial, false);
+  var err = el.querySelector("#act-err"), inp = el.querySelector("#act-in");
+  conectarPantalla(el, err, inp, mensajeInicial, false);
+}
+function armarPantalla(mensajeInicial, bloqueada){
+  var previa = document.getElementById("act-pantalla");
+  if (previa) previa.parentNode.removeChild(previa);
   estilos();
   document.body.classList.add("act-bloq");
   var cel = conGuion(celular);
-  var texto = "Hola, quiero activar " + APP_NOMBRE + ". Mi código es " + cel;
+  var texto = bloqueada ? "Hola, mi app " + APP_NOMBRE + " está bloqueada, mi código es " + cel
+                        : "Hola, quiero activar " + APP_NOMBRE + ". Mi código es " + cel;
   var el = document.createElement("div"); el.id = "act-pantalla";
   el.innerHTML =
     '<div class="act-cont">' +
-    '<h1>Activa tu app</h1>' +
-    '<p class="act-suave" style="font-size:16px">Esta app es de uso personal.<br>Envía este código a tu vendedor por WhatsApp y te responderá con tu código de activación.</p>' +
+    (bloqueada
+      ? '<h1>Tu app está bloqueada</h1>' +
+        '<p class="act-suave" style="font-size:16px">Para volver a usarla, envía este código a tu vendedor por WhatsApp. Cuando te confirme, pega aquí el código de activación que te mande.</p>' +
+        '<div class="act-aviso" style="background:var(--ok-fondo,#dcf3e6);color:var(--ok,#15803d)">Tus datos siguen guardados en este celular: no se borra nada.</div>'
+      : '<h1>Activa tu app</h1>' +
+        '<p class="act-suave" style="font-size:16px">Esta app es de uso personal.<br>Envía este código a tu vendedor por WhatsApp y te responderá con tu código de activación.</p>') +
     (almacenOk ? "" : '<div class="act-aviso">Este navegador no permite guardar datos, así que la app no podría recordar la activación. Ábrela desde el link oficial que te envió tu vendedor, no desde un archivo descargado.</div>') +
     '<div class="act-card"><div class="act-suave" style="text-align:center">Código de tu celular</div>' +
     '<div class="act-cod" id="act-cel">' + esc(cel) + '</div>' +
@@ -492,21 +498,37 @@ function pantalla(mensajeInicial){
     '<div class="act-card"><label for="act-in" style="font-weight:600">Pega aquí tu código de activación</label>' +
     '<input id="act-in" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" aria-describedby="act-ayuda" style="margin-top:8px">' +
     '<button type="button" class="act-btn" id="act-pegar">Pegar</button>' +
-    '<p class="act-suave" id="act-ayuda">Puedes pegar el mensaje completo que te llegó: la app encuentra el código sola.</p>' +
+    '<p class="act-suave" id="act-ayuda">Puedes pegar el mensaje completo que te llegó: la app encuentra el código sola.' + (bloqueada ? ' Necesitas internet para reactivarla.' : '') + '</p>' +
     '<div class="act-err" id="act-err" role="alert"></div>' +
-    '<button type="button" class="act-btn pri" id="act-ok">Activar</button></div>' +
+    '<button type="button" class="act-btn pri" id="act-ok">' + (bloqueada ? 'Reactivar' : 'Activar') + '</button></div>' +
     '<p class="act-suave" style="text-align:center;margin-top:16px">' + esc(APP_NOMBRE) + '</p>' +
     '</div>';
   document.body.appendChild(el);
-  var err = el.querySelector("#act-err"), inp = el.querySelector("#act-in");
+  return el;
+}
+function conectarPantalla(el, err, inp, mensajeInicial, bloqueada){
+  var cel = conGuion(celular), revisando = false;
   function mostrarError(m){ err.textContent = m; err.style.display = m ? "block" : "none"; }
   mostrarError(mensajeInicial);
   el.querySelector("#act-copiar").addEventListener("click", function(){ copiar(cel, this); });
   function intentar(){
     var v = extraerCodigo(inp.value) || normCodigo(inp.value);
     if (!v){ return mostrarError("Escribe o pega tu código de activación."); }
-    if (activacionValida(v, celular)){ activar(v); return arrancar(); }
-    mostrarError("Ese código no es válido para este celular. Revisa que esté completo y sin errores, o pídele uno nuevo a tu vendedor.");
+    if (!activacionValida(v, celular)){
+      return mostrarError("Ese código no es válido para este celular. Revisa que esté completo y sin errores, o pídele uno nuevo a tu vendedor.");
+    }
+    activar(v);
+    if (!bloqueada) return arrancar();
+    if (revisando) return;
+    revisando = true;
+    var bOk = el.querySelector("#act-ok"); bOk.disabled = true; bOk.textContent = "Revisando…";
+    mostrarError("");
+    verificarBloqueo(true, function(r){
+      revisando = false; bOk.disabled = false; bOk.textContent = "Reactivar";
+      if (r === "libre") return;
+      if (r === "bloqueado") return mostrarError("Tu vendedor todavía no quita el bloqueo. Puede tardar hasta una hora después de que te confirme; vuelve a tocar «Reactivar» más tarde.");
+      mostrarError("No se pudo revisar: necesitas internet para reactivar la app. Conéctate y vuelve a tocar «Reactivar».");
+    });
   }
   function procesar(texto){
     var c = extraerCodigo(texto);
