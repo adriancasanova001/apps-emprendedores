@@ -267,6 +267,11 @@ label.mini.un{flex:0 0 96px;min-width:96px}
 .fr-mal{background:var(--mal-fondo);color:var(--mal)}
 .ayuda-items{font-size:13px;margin:0 0 8px;background:var(--tarjeta2);border-radius:12px;padding:8px 10px}
 .chk.gcat{margin:0 4px 16px;font-weight:600;font-size:14px;align-items:flex-start}
+.sug{display:none}
+.sug.on{display:block;max-height:240px;overflow-y:auto;margin-top:6px;border:1.5px solid var(--borde);border-radius:14px;background:var(--tarjeta);box-shadow:var(--sombra-s)}
+.sug-it{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--borde);background:none;color:var(--texto);text-align:left;cursor:pointer;font-size:15px}
+.sug-it:last-child{border-bottom:0}
+.sug-it small{color:var(--suave);font-size:13px}
 :root{--primario:#0f766e;--grad:var(--primario);--brillo:none;--brillo-c:none;--grad-calido:#f59e0b}
 .btn.cal{color:#1b2430;box-shadow:none}
 .btn.pri,.seg button.sel{box-shadow:none}
@@ -1046,7 +1051,7 @@ function tarjetaRubro(r, tit, ph, n) {
 function pintarEd() {
   var c = ed, cn = 1, h = '<div class="edtop"><button class="lnk" data-a="volver">‹ Volver</button><b>' + esc(c.num) + '</b><button class="lnk" data-a="guardarEd">Guardar</button></div><div class="edcuerpo"><div class="cols2"><div class="colx">';
   h += '<div class="card"><div class="paso">' + cn++ + " · Cliente" + (PRO ? " y trabajo" : "") + "</div>";
-  h += '<label class="l" for="c-n">Nombre</label><input id="c-n" data-f="cli.n" list="lcli" maxlength="80" autocomplete="off" placeholder="Ej.: Ana Pérez" value="' + esc(c.cli.n) + '"><datalist id="lcli">' + E.clientes.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join("") + "</datalist>";
+  h += '<label class="l" for="c-n">Nombre</label><input id="c-n" data-f="cli.n" maxlength="80" autocomplete="off" placeholder="' + (E.clientes.length ? "Escribe unas letras o toca para elegir" : "Ej.: Ana Pérez") + '" value="' + esc(c.cli.n) + '"><div id="sugCli" class="sug" role="listbox"></div>';
   h += '<div class="dos"><div><label class="l" for="c-t">Teléfono</label><input id="c-t" data-f="cli.tel" inputmode="tel" placeholder="+56 9…" value="' + esc(c.cli.tel) + '"></div><div><label class="l" for="c-r">RUT (opcional)</label><input id="c-r" data-f="cli.rut" placeholder="12.345.678-9" value="' + esc(c.cli.rut) + '"></div></div>';
   h += '<label class="l" for="c-m">Correo (opcional)</label><input id="c-m" data-f="cli.mail" type="email" value="' + esc(c.cli.mail) + '">';
   if (PRO) h += '<label class="l" for="c-p">Proyecto u obra</label><input id="c-p" data-f="proyecto" maxlength="90" placeholder="Ej.: Instalación eléctrica local 2" value="' + esc(c.proyecto) + '"><label class="l" for="c-l">Lugar</label><input id="c-l" data-f="lugar" maxlength="90" placeholder="Ej.: Temuco" value="' + esc(c.lugar) + '"><button class="btn" data-a="ultima">Cargar la última cotización de este cliente</button>';
@@ -1115,6 +1120,28 @@ function guardarEd(silencio) {
   return true;
 }
 function cerrarEd() { $("ed").className = ""; $("ed").innerHTML = ""; document.body.style.overflow = ""; ed = null; pintar(); }
+function normTxt(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+function sugClientes(q) {
+  var el = $("sugCli"); if (!el) return;
+  var qs = normTxt(q).trim().split(/\s+/).filter(Boolean);
+  var l = E.clientes.slice().sort(function (a, b) { return a.n.localeCompare(b.n, "es"); }).filter(function (c) {
+    var ps = normTxt(c.n).split(/\s+/);
+    return qs.every(function (w) { return ps.some(function (p) { return p.indexOf(w) === 0; }); });
+  });
+  if (!l.length || (l.length === 1 && normTxt(l[0].n) === normTxt(q).trim())) { el.innerHTML = ""; el.className = "sug"; return; }
+  el.innerHTML = l.slice(0, 80).map(function (c) { return '<button type="button" class="sug-it" data-a="pickCli" data-id="' + esc(c.id) + '"><b>' + esc(c.n) + "</b>" + (c.tel || c.mail ? "<small>" + esc(c.tel || c.mail) + "</small>" : "") + "</button>"; }).join("");
+  el.className = "sug on";
+}
+function elegirCliente(id) {
+  var c = E.clientes.filter(function (x) { return x.id === id; })[0]; if (!c || !ed) return;
+  ed.cli = { n: c.n, rut: c.rut || "", tel: c.tel || "", mail: c.mail || "" };
+  [["c-n", "n"], ["c-t", "tel"], ["c-r", "rut"], ["c-m", "mail"]].forEach(function (p) { if ($(p[0])) $(p[0]).value = ed.cli[p[1]]; });
+  $("sugCli").className = "sug"; $("sugCli").innerHTML = "";
+}
+document.addEventListener("click", function (e) { if (e.target && e.target.id === "c-n" && ed) sugClientes(e.target.value); });
+document.addEventListener("focusin", function (e) { if (e.target && e.target.id === "c-n" && ed) sugClientes(e.target.value); });
+document.addEventListener("mousedown", function (e) { if (e.target.closest && e.target.closest(".sug-it")) e.preventDefault(); });
+document.addEventListener("focusout", function (e) { if (e.target && e.target.id === "c-n") setTimeout(function () { var s = $("sugCli"); if (s && document.activeElement && document.activeElement.id !== "c-n") { s.className = "sug"; } }, 250); });
 function autocompletarCliente() {
   var nom = ed.cli.n.trim().toLowerCase(), cl = E.clientes.filter(function (x) { return x.n.toLowerCase() === nom; })[0];
   if (!cl) return;
@@ -1560,6 +1587,7 @@ document.addEventListener("click", function (e) {
   else if (a === "tourSaltar") tourAvanzar(true);
   else if (a === "tourSalir") cerrarTut();
   else if (a === "irAj") { tab = "aj"; pintar(); }
+  else if (a === "pickCli") elegirCliente(id);
   else if (a === "nueva") abrirEd(null);
   else if (a === "abrir") abrirEd(id);
   else if (a === "volver") { guardarEd(true); cerrarEd(); }
@@ -1616,6 +1644,7 @@ document.addEventListener("input", function (e) {
     var f = t.getAttribute("data-f"), v = t.value;
     if (f === "validez") v = Math.max(1, Math.round(num(v)) || 15); else if (f === "anticipo") v = Math.min(100, Math.round(num(v))); else if (f === "dv.v") v = num(v); else if (f === "tasa") v = num(v); else if (f === "retiene" || f === "transf") v = +v;
     setPath(ed, f, v); if (f === "modo") $("rowTasa").className = v === "hon" ? "" : "oculto"; recalc();
+    if (f === "cli.n") sugClientes(t.value);
   }
   else if (t.getAttribute("data-n")) { E.neg[t.getAttribute("data-n")] = t.value; guardar(); }
   else if (t.getAttribute("data-c")) { var kk = t.getAttribute("data-c"); E.cfg[kk] = kk === "modo" ? t.value : kk === "honTasa" ? num(t.value) : Math.max(0, Math.round(num(t.value))); if (kk === "validez" && !E.cfg.validez) E.cfg.validez = 15; guardar(); }
