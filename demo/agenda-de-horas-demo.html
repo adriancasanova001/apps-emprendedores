@@ -455,6 +455,33 @@ function telWa(t){
   if (d.length === 8) return "569" + d;
   return d;
 }
+function telBonito(t){ var d = telWa(t); return /^569\d{8}$/.test(d) ? "+56 9 " + d.slice(3, 7) + " " + d.slice(7) : String(t || "").trim(); }
+function leerContacto(txt){
+  txt = String(txt || "");
+  var nom = "", m = /(?:^|\n)FN[^:\n]*:([^\n\r]+)/i.exec(txt);
+  if (m) nom = m[1].trim();
+  var tm = /(?:^|\n)TEL[^:\n]*:([^\n\r]+)/i.exec(txt), tel = tm ? tm[1] : "";
+  if (!tel){ var c = txt.match(/\+?\d[\d\s().-]{6,}\d/g) || []; c.sort(function(a, b){ return b.replace(/\D/g, "").length - a.replace(/\D/g, "").length; }); tel = c[0] || ""; }
+  var d = tel.replace(/\D/g, "");
+  if (d.length < 8 || d.length > 13) tel = "";
+  if (!nom && tel){ var resto = txt.replace(tel, " ").replace(/[~\-:,;|]+/g, " ").replace(/\s+/g, " ").trim(); if (/^[A-Za-zÁÉÍÓÚÑáéíóúñü][A-Za-zÁÉÍÓÚÑáéíóúñü .'’]{0,58}$/.test(resto)) nom = resto; }
+  return {tel: tel ? telBonito(tel) : "", nombre: nom.slice(0, 60)};
+}
+function botonesTel(donde){
+  var h = '<div class="acciones" style="margin-top:8px"><button type="button" class="btn" data-a="pegarTel" data-id="' + donde + '">📋 Pegar número</button>';
+  if (navigator.contacts && navigator.contacts.select) h += '<button type="button" class="btn" data-a="contactoTel" data-id="' + donde + '">👤 Elegir de mis contactos</button>';
+  return h + '</div>';
+}
+function ponerContacto(donde, r){
+  if (!r.tel && !r.nombre){ toast("No encontré un número en lo que copiaste."); return; }
+  if (donde === "k"){
+    if (r.tel){ F.tel = r.tel; var t = $("#kTel"); if (t) t.value = r.tel; }
+    if (r.nombre && !String(F.nombre || "").trim()){ F.nombre = r.nombre; var n = $("#kNom"); if (n) n.value = r.nombre; }
+  } else {
+    if (r.tel){ F.tel = r.tel; var t2 = $("#fTel"); if (t2) t2.value = r.tel; }
+  }
+  toast(r.tel ? "Número agregado: " + r.tel : "Nombre agregado");
+}
 function esMovil(){
   var ua = navigator.userAgent || "";
   return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
@@ -895,7 +922,7 @@ function htmlCita(){
   var existe = F.c && cli(F.c);
   var exacto = !existe && F.cn.trim() && E.cli.some(function(k){ return k.nombre.toLowerCase() === F.cn.trim().toLowerCase(); });
   h += '<label class="l" for="fCli">Cliente</label><input type="text" id="fCli" autocomplete="off" placeholder="Escribe el nombre" value="' + esc(F.cn) + '" data-in="fCli"><div class="sug" id="sug"></div>';
-  if (!existe && F.cn.trim() && !exacto) h += '<label class="l" for="fTel">WhatsApp del cliente (opcional)</label><input type="tel" id="fTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="fTel">';
+  if (!existe && F.cn.trim() && !exacto) h += '<label class="l" for="fTel">WhatsApp del cliente (opcional)</label><input type="tel" id="fTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="fTel">' + botonesTel("f");
   h += '<label class="l">Servicios</label><div class="chips">' + E.serv.map(function(s){ return '<button type="button" class="chip' + (F.s.indexOf(s.id) >= 0 ? " sel" : "") + '" data-a="tglServ" data-id="' + s.id + '">' + (s.ic ? icoSvg(s.ic) + ' ' : '') + esc(s.nombre) + '</button>'; }).join("") + '</div>';
   if (!E.serv.length) h += '<p class="nota">Primero agrega servicios en la pestaña Servicios.</p>';
   h += '<div class="fila2"><div><label class="l" for="fDur">Duración (min)</label><input type="number" id="fDur" inputmode="numeric" min="5" step="5" value="' + (F.d || "") + '" data-in="fDur"></div>' +
@@ -1122,7 +1149,7 @@ function hojaCliente(k){
   MESES.forEach(function(m, j){ meses += '<option value="' + dos(j + 1) + '"' + (+cm[0] === j + 1 ? " selected" : "") + '>' + cap(m) + '</option>'; });
   abrirHoja('<h3 class="tit">' + (k ? "Editar cliente" : "Nuevo cliente") + '</h3>' +
     '<label class="l" for="kNom">Nombre</label><input type="text" id="kNom" value="' + esc(F.nombre) + '" maxlength="60" data-in="kNom">' +
-    '<label class="l" for="kTel">WhatsApp</label><input type="tel" id="kTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="kTel">' +
+    '<label class="l" for="kTel">WhatsApp</label><input type="tel" id="kTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="kTel">' + botonesTel("k") + '<p class="nota" style="margin-top:4px">En WhatsApp, mantén presionado el número del cliente, elige Copiar y toca "Pegar número".</p>' +
     '<label class="l">Cumpleaños (opcional)</label><div class="fila2"><select data-in="kDia" aria-label="Día">' + dias + '</select><select data-in="kMes" aria-label="Mes">' + meses + '</select></div>' +
     '<label class="l" for="kNot">Notas</label><textarea id="kNot" data-in="kNot" placeholder="Ej: prefiere degradado bajo, llega siempre puntual">' + esc(F.notas) + '</textarea>' +
     '<div class="acciones"><button type="button" class="btn pri" data-a="guardarCliente">Guardar</button>' + (k ? '<button type="button" class="btn mal" data-a="borrarCliente" data-id="' + k.id + '">Borrar</button>' : '') + '</div>');
@@ -1485,6 +1512,20 @@ var IN = {
   saltoFecha: function(el){ if (el.value){ UI.fecha = el.value; dibujar(); } },
   fCli: function(el){ F.cn = el.value; F.c = null; mostrarSug(); var nuevoTel = $("#fTel"); var exacto = E.cli.some(function(k){ return k.nombre.toLowerCase() === F.cn.trim().toLowerCase(); }); if (!!nuevoTel !== (!!F.cn.trim() && !exacto)) { var pos = el.selectionStart; redibujarHoja(); var n = $("#fCli"); if (n){ n.focus(); try { n.setSelectionRange(pos, pos); } catch (e){} } mostrarSug(); } },
   fTel: function(el){ F.tel = el.value; },
+  pegarTel: function(el){
+    var donde = el.getAttribute("data-id");
+    if (!navigator.clipboard || !navigator.clipboard.readText){ toast("Mantén presionado el campo WhatsApp y elige Pegar."); var c = $(donde === "k" ? "#kTel" : "#fTel"); if (c) c.focus(); return; }
+    navigator.clipboard.readText().then(function(t){ ponerContacto(donde, leerContacto(t)); }, function(){ toast("Mantén presionado el campo WhatsApp y elige Pegar."); var c = $(donde === "k" ? "#kTel" : "#fTel"); if (c) c.focus(); });
+  },
+  contactoTel: function(el){
+    var donde = el.getAttribute("data-id");
+    try {
+      navigator.contacts.select(["name", "tel"], {multiple: false}).then(function(l){
+        var x = l && l[0]; if (!x) return;
+        ponerContacto(donde, {tel: x.tel && x.tel[0] ? telBonito(x.tel[0]) : "", nombre: x.name && x.name[0] ? String(x.name[0]).slice(0, 60) : ""});
+      }, function(){});
+    } catch (e){ toast("Tu teléfono no permite elegir contactos desde aquí. Usa \"Pegar número\"."); }
+  },
   fDur: function(el, ev){ F.d = +el.value || 0; F.dMan = true; if (ev.type === "change"){ redibujarHoja(); vincularCliente(); } },
   fPre: function(el){ F.t = +el.value || 0; F.tMan = true; },
   fFecha: function(el){ if (el.value){ F.f = el.value; redibujarHoja(); vincularCliente(); } },

@@ -556,26 +556,28 @@ function marcarSusp(v){
   suspMarca = !!v;
   lsSet(K_SUSP, v ? "1" : ""); idbEscribir(K_SUSP, v ? "1" : "");
 }
-function verificarBloqueo(){
-  if (bloqueoVerificado) return;
+function verificarBloqueo(forzar, cb){
+  function fin(r){ if (cb){ try { cb(r); } catch(e){} } }
+  if (bloqueoVerificado && !forzar) return fin("error");
   bloqueoVerificado = true;
   try {
-    if (typeof fetch !== "function") return;
+    if (typeof fetch !== "function") return fin("error");
     var huella = huellaBloqueo(celular, APP_ID);
     var url = new URL("../licencias/bloqueos.json", location.href) + "?t=" + Date.now();
     fetch(url, {cache: "no-store"}).then(function(r){
       if (!r.ok) throw new Error("http");
       return r.json();
     }).then(function(d){
-      if (!d || !Array.isArray(d.bloqueos)) return;
+      if (!d || !Array.isArray(d.bloqueos)) return fin("error");
       var esta = d.bloqueos.some(function(b){ return b && b.app === APP_ID && b.h === huella; });
-      if (esta){ marcarSusp(true); pantallaSuspension(); }
+      if (esta){ marcarSusp(true); pantallaSuspension(); fin("bloqueado"); }
       else {
         marcarSusp(false);
         if (suspMostrada) arrancar();
+        fin("libre");
       }
-    }).catch(function(){  });
-  } catch(e){}
+    }).catch(function(){ fin("error");  });
+  } catch(e){ fin("error"); }
 }
 function leerHash(){
   try {
@@ -650,6 +652,7 @@ function estilos(){
     ".act-cod{font:700 34px/1.2 ui-monospace,Consolas,'Courier New',monospace;letter-spacing:2px;text-align:center;color:var(--primario,#0f766e);padding:14px 0;overflow-wrap:anywhere}" +
     ".act-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;padding:0 16px;border-radius:10px;border:1px solid var(--borde,#d8dee5);background:var(--tarjeta,#fff);color:var(--texto,#1b2430);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}" +
     ".act-btn.pri{background:var(--primario,#0f766e);border-color:var(--primario,#0f766e);color:var(--sobre-primario,#fff)}" +
+    ".act-btn:disabled{opacity:.6;cursor:default}" +
     ".act-btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}" +
     "#act-pantalla input{width:100%;min-height:48px;border:1px solid var(--borde,#d8dee5);background:var(--campo,#fff);color:inherit;border-radius:10px;padding:8px 12px;font:600 20px ui-monospace,Consolas,monospace;letter-spacing:1px;text-transform:uppercase;text-align:center}" +
     "#act-pantalla input:focus,.act-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--primario,#0f766e) 45%,transparent);outline-offset:1px}" +
@@ -661,31 +664,35 @@ function estilos(){
 function pantallaSuspension(){
   if (suspMostrada) return;
   suspMostrada = true;
-  estilos();
-  document.body.classList.add("act-bloq");
-  var texto = "Hola, mi app " + APP_NOMBRE + " aparece suspendida. Mi código es " + conGuion(celular);
-  var el = document.createElement("div"); el.id = "act-pantalla";
-  el.innerHTML =
-    '<div class="act-cont">' +
-    '<h1>Tu licencia está suspendida</h1>' +
-    '<p class="act-suave" style="font-size:16px">Contacta a tu vendedor para reactivarla.</p>' +
-    '<div class="act-card">' +
-    '<a class="act-btn wa" id="act-wa" target="_blank" rel="noopener" href="https://wa.me/' + esc(WHATSAPP_VENDEDOR) + '?text=' + encodeURIComponent(texto) + '">Escribir por WhatsApp</a></div>' +
-    '<p class="act-suave" style="text-align:center;margin-top:16px">Tus datos siguen guardados en este celular.<br>' + esc(APP_NOMBRE) + '</p>' +
-    '</div>';
-  document.body.appendChild(el);
+  var el = armarPantalla("", true);
+  var errS = el.querySelector("#act-err");
+  var inpS = el.querySelector("#act-in");
+  conectarPantalla(el, errS, inpS, "", true);
 }
 function pantalla(mensajeInicial){
   if (MODO_GRATIS && !forzarPantalla && !mensajeInicial){ if (!yaArranco){ yaArranco = true; if (alActivar) alActivar(); } return; }
+  var el = armarPantalla(mensajeInicial, false);
+  var err = el.querySelector("#act-err"), inp = el.querySelector("#act-in");
+  if (MODO_GRATIS){ var g = document.createElement("button"); g.type = "button"; g.className = "act-btn"; g.textContent = "Seguir con la versión gratis"; g.addEventListener("click", function(){ forzarPantalla = false; arrancar(); }); var cont = el.querySelector(".act-cont"); cont.insertBefore(g, cont.lastElementChild); }
+  conectarPantalla(el, err, inp, mensajeInicial, false);
+}
+function armarPantalla(mensajeInicial, bloqueada){
+  var previa = document.getElementById("act-pantalla");
+  if (previa) previa.parentNode.removeChild(previa);
   estilos();
   document.body.classList.add("act-bloq");
   var cel = conGuion(celular);
-  var texto = "Hola, quiero activar " + APP_NOMBRE + ". Mi código es " + cel;
+  var texto = bloqueada ? "Hola, mi app " + APP_NOMBRE + " está bloqueada, mi código es " + cel
+                        : "Hola, quiero activar " + APP_NOMBRE + ". Mi código es " + cel;
   var el = document.createElement("div"); el.id = "act-pantalla";
   el.innerHTML =
     '<div class="act-cont">' +
-    '<h1>Activa tu app</h1>' +
-    '<p class="act-suave" style="font-size:16px">Esta app es de uso personal.<br>Envía este código a tu vendedor por WhatsApp y te responderá con tu código de activación.</p>' +
+    (bloqueada
+      ? '<h1>Tu app está bloqueada</h1>' +
+        '<p class="act-suave" style="font-size:16px">Para volver a usarla, envía este código a tu vendedor por WhatsApp. Cuando te confirme, pega aquí el código de activación que te mande.</p>' +
+        '<div class="act-aviso" style="background:var(--ok-fondo,#dcf3e6);color:var(--ok,#15803d)">Tus datos siguen guardados en este celular: no se borra nada.</div>'
+      : '<h1>Activa tu app</h1>' +
+        '<p class="act-suave" style="font-size:16px">Esta app es de uso personal.<br>Envía este código a tu vendedor por WhatsApp y te responderá con tu código de activación.</p>') +
     (almacenOk ? "" : '<div class="act-aviso">Este navegador no permite guardar datos, así que la app no podría recordar la activación. Ábrela desde el link oficial que te envió tu vendedor, no desde un archivo descargado.</div>') +
     '<div class="act-card"><div class="act-suave" style="text-align:center">Código de tu celular</div>' +
     '<div class="act-cod" id="act-cel">' + esc(cel) + '</div>' +
@@ -694,22 +701,37 @@ function pantalla(mensajeInicial){
     '<div class="act-card"><label for="act-in" style="font-weight:600">Pega aquí tu código de activación</label>' +
     '<input id="act-in" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" aria-describedby="act-ayuda" style="margin-top:8px">' +
     '<button type="button" class="act-btn" id="act-pegar">Pegar</button>' +
-    '<p class="act-suave" id="act-ayuda">Puedes pegar el mensaje completo que te llegó: la app encuentra el código sola.</p>' +
+    '<p class="act-suave" id="act-ayuda">Puedes pegar el mensaje completo que te llegó: la app encuentra el código sola.' + (bloqueada ? ' Necesitas internet para reactivarla.' : '') + '</p>' +
     '<div class="act-err" id="act-err" role="alert"></div>' +
-    '<button type="button" class="act-btn pri" id="act-ok">Activar</button></div>' +
+    '<button type="button" class="act-btn pri" id="act-ok">' + (bloqueada ? 'Reactivar' : 'Activar') + '</button></div>' +
     '<p class="act-suave" style="text-align:center;margin-top:16px">' + esc(APP_NOMBRE) + '</p>' +
     '</div>';
   document.body.appendChild(el);
-  var err = el.querySelector("#act-err"), inp = el.querySelector("#act-in");
-  if (MODO_GRATIS){ var g = document.createElement("button"); g.type = "button"; g.className = "act-btn"; g.textContent = "Seguir con la versión gratis"; g.addEventListener("click", function(){ forzarPantalla = false; arrancar(); }); var cont = el.querySelector(".act-cont"); cont.insertBefore(g, cont.lastElementChild); }
+  return el;
+}
+function conectarPantalla(el, err, inp, mensajeInicial, bloqueada){
+  var cel = conGuion(celular), revisando = false;
   function mostrarError(m){ err.textContent = m; err.style.display = m ? "block" : "none"; }
   mostrarError(mensajeInicial);
   el.querySelector("#act-copiar").addEventListener("click", function(){ copiar(cel, this); });
   function intentar(){
     var v = extraerCodigo(inp.value) || normCodigo(inp.value);
     if (!v){ return mostrarError("Escribe o pega tu código de activación."); }
-    if (activacionValida(v, celular)){ activar(v); return arrancar(); }
-    mostrarError("Ese código no es válido para este celular. Revisa que esté completo y sin errores, o pídele uno nuevo a tu vendedor.");
+    if (!activacionValida(v, celular)){
+      return mostrarError("Ese código no es válido para este celular. Revisa que esté completo y sin errores, o pídele uno nuevo a tu vendedor.");
+    }
+    activar(v);
+    if (!bloqueada) return arrancar();
+    if (revisando) return;
+    revisando = true;
+    var bOk = el.querySelector("#act-ok"); bOk.disabled = true; bOk.textContent = "Revisando…";
+    mostrarError("");
+    verificarBloqueo(true, function(r){
+      revisando = false; bOk.disabled = false; bOk.textContent = "Reactivar";
+      if (r === "libre") return;
+      if (r === "bloqueado") return mostrarError("Tu vendedor todavía no quita el bloqueo. Puede tardar hasta una hora después de que te confirme; vuelve a tocar «Reactivar» más tarde.");
+      mostrarError("No se pudo revisar: necesitas internet para reactivar la app. Conéctate y vuelve a tocar «Reactivar».");
+    });
   }
   function procesar(texto){
     var c = extraerCodigo(texto);
@@ -793,6 +815,33 @@ function telWa(t){
   if (d.length === 9) return "56" + d;
   if (d.length === 8) return "569" + d;
   return d;
+}
+function telBonito(t){ var d = telWa(t); return /^569\d{8}$/.test(d) ? "+56 9 " + d.slice(3, 7) + " " + d.slice(7) : String(t || "").trim(); }
+function leerContacto(txt){
+  txt = String(txt || "");
+  var nom = "", m = /(?:^|\n)FN[^:\n]*:([^\n\r]+)/i.exec(txt);
+  if (m) nom = m[1].trim();
+  var tm = /(?:^|\n)TEL[^:\n]*:([^\n\r]+)/i.exec(txt), tel = tm ? tm[1] : "";
+  if (!tel){ var c = txt.match(/\+?\d[\d\s().-]{6,}\d/g) || []; c.sort(function(a, b){ return b.replace(/\D/g, "").length - a.replace(/\D/g, "").length; }); tel = c[0] || ""; }
+  var d = tel.replace(/\D/g, "");
+  if (d.length < 8 || d.length > 13) tel = "";
+  if (!nom && tel){ var resto = txt.replace(tel, " ").replace(/[~\-:,;|]+/g, " ").replace(/\s+/g, " ").trim(); if (/^[A-Za-zÁÉÍÓÚÑáéíóúñü][A-Za-zÁÉÍÓÚÑáéíóúñü .'’]{0,58}$/.test(resto)) nom = resto; }
+  return {tel: tel ? telBonito(tel) : "", nombre: nom.slice(0, 60)};
+}
+function botonesTel(donde){
+  var h = '<div class="acciones" style="margin-top:8px"><button type="button" class="btn" data-a="pegarTel" data-id="' + donde + '">📋 Pegar número</button>';
+  if (navigator.contacts && navigator.contacts.select) h += '<button type="button" class="btn" data-a="contactoTel" data-id="' + donde + '">👤 Elegir de mis contactos</button>';
+  return h + '</div>';
+}
+function ponerContacto(donde, r){
+  if (!r.tel && !r.nombre){ toast("No encontré un número en lo que copiaste."); return; }
+  if (donde === "k"){
+    if (r.tel){ F.tel = r.tel; var t = $("#kTel"); if (t) t.value = r.tel; }
+    if (r.nombre && !String(F.nombre || "").trim()){ F.nombre = r.nombre; var n = $("#kNom"); if (n) n.value = r.nombre; }
+  } else {
+    if (r.tel){ F.tel = r.tel; var t2 = $("#fTel"); if (t2) t2.value = r.tel; }
+  }
+  toast(r.tel ? "Número agregado: " + r.tel : "Nombre agregado");
 }
 function esMovil(){
   var ua = navigator.userAgent || "";
@@ -1062,6 +1111,8 @@ function vDia(f){
     hechas.forEach(function(c){ var m = c.pago || "Efectivo"; pp[m] = (pp[m] || 0) + c.t + (c.tip || 0); });
     h += '<div class="cierre"><b>🎉 ¡Día cerrado!</b><small>' + hechas.length + ' ' + (hechas.length > 1 ? "atenciones" : "atención") + ' · cobraste ' + plata(cob) + (tips ? ' + ' + plata(tips) + ' de propina' : '') + '</small><small>' + Object.keys(pp).map(function(m){ return m + ' ' + plata(pp[m]); }).join(' · ') + '</small></div>';
   }
+  var scl = citasSinCerrar();
+  if (scl.length) h += '<div class="recobj"><span>⚠️ ' + scl.length + (scl.length > 1 ? ' citas sin cerrar' : ' cita sin cerrar') + ': ya pasó su hora y no se marcó Realizada ni No asistió.</span><button type="button" class="btn" data-a="sinCerrar">Revisar</button></div>';
   if (f === hoyISO()){
     var man = sumaDias(f, 1);
     var rm = E.citas.filter(function(c){ return c.f === man && c.est === "pend" && !c.rec && telCli(c); });
@@ -1232,7 +1283,7 @@ function htmlCita(){
   var existe = F.c && cli(F.c);
   var exacto = !existe && F.cn.trim() && E.cli.some(function(k){ return k.nombre.toLowerCase() === F.cn.trim().toLowerCase(); });
   h += '<label class="l" for="fCli">Cliente</label><input type="text" id="fCli" autocomplete="off" placeholder="Escribe el nombre" value="' + esc(F.cn) + '" data-in="fCli"><div class="sug" id="sug"></div>';
-  if (!existe && F.cn.trim() && !exacto) h += '<label class="l" for="fTel">WhatsApp del cliente (opcional)</label><input type="tel" id="fTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="fTel">';
+  if (!existe && F.cn.trim() && !exacto) h += '<label class="l" for="fTel">WhatsApp del cliente (opcional)</label><input type="tel" id="fTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="fTel">' + botonesTel("f");
   h += '<label class="l">Servicios</label><div class="chips">' + E.serv.map(function(s){ return '<button type="button" class="chip' + (F.s.indexOf(s.id) >= 0 ? " sel" : "") + '" data-a="tglServ" data-id="' + s.id + '">' + (s.ic ? icoSvg(s.ic) + ' ' : '') + esc(s.nombre) + '</button>'; }).join("") + '</div>';
   if (!E.serv.length) h += '<p class="nota">Primero agrega servicios en la pestaña Servicios.</p>';
   h += '<div class="fila2"><div><label class="l" for="fDur">Duración (min)</label><input type="number" id="fDur" inputmode="numeric" min="5" step="5" value="' + (F.d || "") + '" data-in="fDur"></div>' +
@@ -1345,24 +1396,59 @@ function hojaCitaVer(id){
       '<div class="acciones"><button type="button" class="btn mal" data-a="borrarCita" data-id="' + c.id + '">Quitar bloqueo</button></div>');
   }
   var p = prof(c.p), tel = telCli(c);
-  var estados = {pend: ["Pendiente", ""], hecha: ["Atendida y cobrada", "ok"], novino: ["No vino", "mal"], cancelada: ["Cancelada", "mal"]};
+  var estados = {pend: ["Agendada", ""], hecha: ["Realizada", "ok"], novino: ["No asistió", "mal"], cancelada: ["Cancelada", "mal"]}; if (!estados[c.est]) c.est = "pend";
+  var solo = esSoloProf(), bloqueada = solo && c.est === "hecha", pasada = citaEmpezo(c);
   var h = '<h3 class="tit">' + esc(nomCli(c)) + '</h3><span class="etq ' + estados[c.est][1] + '">' + estados[c.est][0] + '</span>' + (c.g ? ' <span class="etq">Se repite</span>' : '') + (c.origen === "online" ? ' <span class="etq">Reservó por internet</span>' : '') +
     '<div class="card" style="margin-top:12px"><div class="dato"><span>Día</span><span>' + esc(cap(fechaLarga(c.f))) + '</span></div>' +
     '<div class="dato"><span>Hora</span><span>' + hhmm(c.i) + ' a ' + hhmm(c.i + c.d) + ' (' + durTxt(c.d) + ')</span></div>' +
     '<div class="dato"><span>Servicios</span><span>' + esc((c.sn || []).join(" + ") || "—") + '</span></div>' +
     (E.prof.length > 1 ? '<div class="dato"><span>Profesional</span><span>' + esc(p ? p.nombre : "—") + '</span></div>' : '') +
     '<div class="dato"><span>Precio</span><span><b>' + plata(c.t) + '</b></span></div>' +
-    (c.est === "hecha" && c.pago ? '<div class="dato"><span>Pago</span><span>' + esc(c.pago) + (c.tip ? ' · propina ' + plata(c.tip) : '') + (c.t0 && c.t0 !== c.t ? ' · antes ' + plata(c.t0) : '') + '</span></div>' : '') +
+    (c.est === "hecha" && c.pago ? '<div class="dato"><span>Pago</span><span>' + esc(c.pago === "Tarjeta" ? "Tarjeta (Transbank)" : c.pago) + (c.tip ? ' · propina ' + plata(c.tip) : '') + (c.t0 && c.t0 !== c.t ? ' · antes ' + plata(c.t0) : '') + '</span></div>' : '') +
     (c.n ? '<div class="dato"><span>Nota</span><span>' + esc(c.n) + '</span></div>' : '') + '</div>';
   h += '<div class="acciones">' +
-    (tel && c.est === "pend" ? '<a class="btn wa block" style="flex:1 1 100%" target="_blank" rel="noopener" href="' + waLink(tel, mensajeConf(c)) + '">' + (c.origen === "online" ? "Confirmar la reserva por WhatsApp" : "Enviar confirmación por WhatsApp") + '</a>' : '') +
-    (tel ? '<a class="btn wa block" style="flex:1 1 100%" target="_blank" rel="noopener" href="' + waLink(tel, mensajeCita(c)) + '" data-a="marcarRec" data-id="' + c.id + '">' + (c.rec ? "Recordar de nuevo por WhatsApp" : "Recordar por WhatsApp") + '</a>' : '<button type="button" class="btn block" data-a="faltaTel" data-id="' + c.id + '">Agregar WhatsApp para recordar</button>') + '</div>';
+    (tel && c.est === "pend" && !citaEmpezo(c) ? '<a class="btn wa block" style="flex:1 1 100%" target="_blank" rel="noopener" href="' + waLink(tel, mensajeConf(c)) + '">' + (c.origen === "online" ? "Confirmar la reserva por WhatsApp" : "Enviar confirmación por WhatsApp") + '</a>' : '') +
+    (c.est !== "pend" ? '' : tel ? '<a class="btn wa block" style="flex:1 1 100%" target="_blank" rel="noopener" href="' + waLink(tel, mensajeCita(c)) + '" data-a="marcarRec" data-id="' + c.id + '">' + (c.rec ? "Recordar de nuevo por WhatsApp" : "Recordar por WhatsApp") + '</a>' : '<button type="button" class="btn block" data-a="faltaTel" data-id="' + c.id + '">Agregar WhatsApp para recordar</button>') + '</div>';
   h += '<div class="acciones">';
-  if (c.est === "pend") h += '<button type="button" class="btn pri" data-a="estadoCita" data-id="' + c.id + '" data-e="hecha">Atendida y cobrada ✓</button><button type="button" class="btn" data-a="estadoCita" data-id="' + c.id + '" data-e="novino">No vino</button>';
-  else h += '<button type="button" class="btn" data-a="estadoCita" data-id="' + c.id + '" data-e="pend">Volver a pendiente</button>';
-  h += '</div><div class="acciones"><button type="button" class="btn" data-a="editCita" data-id="' + c.id + '">Editar o mover</button>' +
-    (c.est !== "cancelada" ? '<button type="button" class="btn mal" data-a="cancelarCita" data-id="' + c.id + '">Cancelar cita</button>' : '<button type="button" class="btn mal" data-a="borrarCita" data-id="' + c.id + '">Borrar</button>') + '</div>';
+  if (c.est === "pend") h += '<button type="button" class="btn pri" data-a="estadoCita" data-id="' + c.id + '" data-e="hecha">Realizada ✓ (registrar pago)</button><button type="button" class="btn" data-a="estadoCita" data-id="' + c.id + '" data-e="novino">No asistió</button>';
+  else if (!bloqueada && !(solo && pasada)) h += '<button type="button" class="btn" data-a="estadoCita" data-id="' + c.id + '" data-e="pend">Volver a agendada</button>';
+  h += '</div>';
+  if (bloqueada) h += '<p class="nota">Esta cita ya está realizada y pagada. Solo el dueño puede cambiarla.</p>';
+  else {
+    h += '<div class="acciones">' + (solo && pasada ? '' : '<button type="button" class="btn" data-a="editCita" data-id="' + c.id + '">Editar o mover</button>') +
+      (c.est !== "cancelada" ? (solo && pasada ? '' : '<button type="button" class="btn mal" data-a="cancelarCita" data-id="' + c.id + '">Cancelar cita</button>') : (solo ? '' : '<button type="button" class="btn mal" data-a="borrarCita" data-id="' + c.id + '">Borrar</button>')) + '</div>';
+    if (solo && pasada && c.est === "pend") h += '<p class="nota">Ya llegó su hora: márcala como Realizada o No asistió.</p>';
+  }
+  h += histHtml(c);
   if (c.g && c.est === "pend") h += '<div class="acciones"><button type="button" class="btn mal" data-a="cancelarSerie" data-id="' + c.id + '">Cancelar esta y las siguientes</button></div>';
+  abrirHoja(h);
+}
+function quienSoy(){ return typeof PRO !== "undefined" && PRO.nombre ? PRO.nombre : ""; }
+function marcarEst(c, e){ c.est = e; c.hist = (c.hist || []).concat([{e: e, por: quienSoy(), en: new Date().toISOString()}]).slice(-20); }
+function citaEmpezo(c){ var h = hoyISO(); return c.f < h || (c.f === h && c.i <= ahoraMin()); }
+function citaPasada(c){ var h = hoyISO(); return c.f < h || (c.f === h && c.i + c.d <= ahoraMin()); }
+function citasSinCerrar(){
+  var solo = esSoloProf();
+  return E.citas.filter(function(c){ return c.est === "pend" && !c.b && citaPasada(c) && (!solo || c.p === PRO.profId); })
+    .sort(function(a, b){ return (a.f + hhmm(a.i)) < (b.f + hhmm(b.i)) ? -1 : 1; });
+}
+var EST_TXT = {pend: "Agendada", hecha: "Realizada", novino: "No asistió", cancelada: "Cancelada", falto: "No asistió", cancel: "Cancelada"};
+function histHtml(c){
+  var l = c.hist || [];
+  if (!l.length) return "";
+  return '<div class="card"><h2 style="font-size:15px">Historial</h2>' + l.slice().reverse().map(function(x){
+    var d = new Date(x.en), cuando = isNaN(d) ? "" : d.getDate() + " " + MESES[d.getMonth()].slice(0, 3) + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    return '<div class="dato"><span>' + esc(EST_TXT[x.e] || x.e) + '</span><span>' + esc((x.por ? x.por + " · " : "") + cuando) + '</span></div>';
+  }).join("") + '</div>';
+}
+function hojaSinCerrar(){
+  var l = citasSinCerrar();
+  var h = '<h3 class="tit">Citas sin cerrar</h3><p class="nota">Ya pasó su hora y nadie las marcó como Realizada, No asistió o Cancelada. Mientras no se marquen, no suman venta ni se pagan.</p>';
+  if (!l.length) h += '<p class="nota">¡Todo al día! 🎉</p>';
+  l.forEach(function(c){
+    var p = prof(c.p);
+    h += '<button type="button" class="fila" style="width:100%;text-align:left;cursor:pointer" data-a="siguiente" data-id="' + c.id + '"><div style="flex:1;min-width:0"><b>' + esc(nomCli(c)) + '</b><small style="display:block;color:var(--suave)">' + esc(cap(fechaCorta(c.f))) + ' · ' + hhmm(c.i) + (p && !esSoloProf() ? ' · ' + esc(p.nombre) : '') + '</small></div><span class="etq">Cerrar</span></button>';
+  });
   abrirHoja(h);
 }
 var C = null;
@@ -1374,14 +1460,14 @@ function hojaCobro(id){
 }
 function htmlCobro(){
   var c = cita(C.id);
-  var h = '<h3 class="tit">Cobrar a ' + esc(nomCli(c)) + '</h3><p class="nota">' + esc((c.sn || []).join(" + ")) + ' · ' + plata(C.base) + '</p>';
+  var h = '<h3 class="tit">Realizada: registrar pago de ' + esc(nomCli(c)) + '</h3><p class="nota">' + esc((c.sn || []).join(" + ")) + ' · ' + plata(C.base) + '</p>';
   h += '<label class="l">Descuento</label><div class="chips">' + [0, 5, 10, 20].map(function(p){ return '<button type="button" class="chip' + (C.pct === p ? " sel" : "") + '" data-a="cPct" data-id="' + p + '">' + (p ? p + "%" : "Sin descuento") + '</button>'; }).join("") + '</div>' +
     '<input type="number" inputmode="numeric" min="0" placeholder="Otro descuento en $" value="' + (C.pct === -1 && C.desc ? C.desc : "") + '" data-in="cDesc" aria-label="Descuento en pesos" style="margin-top:8px">';
   h += '<label class="l">Propina</label><div class="chips">' + [0, 1000, 2000, 5000].map(function(n){ return '<button type="button" class="chip' + (C.tip === n ? " sel" : "") + '" data-a="cTip" data-id="' + n + '">' + (n ? plata(n) : "Sin propina") + '</button>'; }).join("") + '</div>' +
     '<input type="number" inputmode="numeric" min="0" placeholder="Otra propina en $" value="' + ([0, 1000, 2000, 5000].indexOf(C.tip) < 0 ? C.tip : "") + '" data-in="cTip" aria-label="Propina en pesos" style="margin-top:8px">';
-  h += '<label class="l">Medio de pago</label><div class="chips">' + ["Efectivo", "Transferencia", "Tarjeta"].map(function(m){ return '<button type="button" class="chip' + (C.pago === m ? " sel" : "") + '" data-a="cPago" data-id="' + m + '">' + m + '</button>'; }).join("") + '</div>';
-  h += '<div class="total"><span>Total a cobrar</span><b id="cTot">' + plata(totalCobro()) + '</b></div>' +
-    '<div class="acciones"><button type="button" class="btn pri block" data-a="cobrar">Cobrado ✓</button></div>';
+  h += '<label class="l">Medio de pago</label><div class="chips">' + ["Efectivo", "Tarjeta", "Transferencia"].map(function(m){ return '<button type="button" class="chip' + (C.pago === m ? " sel" : "") + '" data-a="cPago" data-id="' + m + '">' + (m === "Tarjeta" ? "Tarjeta (Transbank)" : m) + '</button>'; }).join("") + '</div>';
+  h += '<div class="total"><span>Total cobrado</span><b id="cTot">' + plata(totalCobro()) + '</b></div>' +
+    '<div class="acciones"><button type="button" class="btn pri block" data-a="cobrar">Guardar: realizada y pagada ✓</button></div>';
   return h;
 }
 function confeti(){
@@ -1424,7 +1510,7 @@ function hojaCliente(k){
   MESES.forEach(function(m, j){ meses += '<option value="' + dos(j + 1) + '"' + (+cm[0] === j + 1 ? " selected" : "") + '>' + cap(m) + '</option>'; });
   abrirHoja('<h3 class="tit">' + (k ? "Editar cliente" : "Nuevo cliente") + '</h3>' +
     '<label class="l" for="kNom">Nombre</label><input type="text" id="kNom" value="' + esc(F.nombre) + '" maxlength="60" data-in="kNom">' +
-    '<label class="l" for="kTel">WhatsApp</label><input type="tel" id="kTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="kTel">' +
+    '<label class="l" for="kTel">WhatsApp</label><input type="tel" id="kTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="kTel">' + botonesTel("k") + '<p class="nota" style="margin-top:4px">En WhatsApp, mantén presionado el número del cliente, elige Copiar y toca "Pegar número".</p>' +
     '<label class="l">Cumpleaños (opcional)</label><div class="fila2"><select data-in="kDia" aria-label="Día">' + dias + '</select><select data-in="kMes" aria-label="Mes">' + meses + '</select></div>' +
     '<label class="l" for="kNot">Notas</label><textarea id="kNot" data-in="kNot" placeholder="Ej: prefiere degradado bajo, llega siempre puntual">' + esc(F.notas) + '</textarea>' +
     '<div class="acciones"><button type="button" class="btn pri" data-a="guardarCliente">Guardar</button>' + (k ? '<button type="button" class="btn mal" data-a="borrarCliente" data-id="' + k.id + '">Borrar</button>' : '') + '</div>');
@@ -1521,6 +1607,7 @@ function guardarProf(){
 function rangoInf(k){
   var h = hoyISO(), d = pISO(h);
   if (k === "hoy") return [h, h];
+  if (k === "ayer"){ var y = sumaDias(h, -1); return [y, y]; }
   if (k === "semana"){ var i = inicioSemana(h); return [i, sumaDias(i, 6)]; }
   if (k === "mes") return [fISO(new Date(d.getFullYear(), d.getMonth(), 1)), fISO(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
   return [fISO(new Date(d.getFullYear(), d.getMonth() - 1, 1)), fISO(new Date(d.getFullYear(), d.getMonth(), 0))];
@@ -1534,30 +1621,42 @@ function calcInforme(k){
     var ventas = cs.reduce(function(s, c){ return s + (c.t || 0); }, 0), prop = cs.reduce(function(s, c){ return s + (c.tip || 0); }, 0);
     var pg = p.pago || {m: "fijo", pct: 0, base: 0};
     var com = pg.m !== "fijo" ? Math.round(ventas * pg.pct / 100) : 0, base = pg.m !== "com" && mensual ? pg.base : 0;
-    filas.push({p: p, pg: pg, n: cs.length, ventas: ventas, prop: prop, com: com, base: base, gana: com + base});
+    var med = {Efectivo: 0, Tarjeta: 0, Transferencia: 0};
+    cs.forEach(function(c){ var m = c.pago || "Efectivo"; med[m] = (med[m] || 0) + (c.t || 0) + (c.tip || 0); });
+    var ab = E.citas.filter(function(c){ return c.p === p.id && !c.b && c.f >= r[0] && c.f <= r[1]; });
+    filas.push({p: p, pg: pg, n: cs.length, ventas: ventas, prop: prop, com: com, base: base, gana: com + base, med: med,
+      nf: ab.filter(function(c){ return c.est === "novino"; }).length, nc: ab.filter(function(c){ return c.est === "cancelada"; }).length, ns: ab.filter(function(c){ return c.est === "pend" && citaPasada(c); }).length});
   });
   return {r: r, mensual: mensual, filas: filas};
 }
 function htmlInforme(){
   var k = F.per, I = calcInforme(k), solo = esSoloProf();
-  var per = [["hoy", "Hoy"], ["semana", "Esta semana"], ["mes", "Este mes"], ["pasado", "Mes pasado"]];
-  var h = '<h3 class="tit">' + (solo ? "Mis ventas" : "Ventas y pagos") + '</h3><div class="chips" style="margin-bottom:8px">' + per.map(function(x){ return '<button type="button" class="chip' + (k === x[0] ? " sel" : "") + '" data-a="infPer" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>' +
-    '<p class="nota">Del ' + fechaCorta(I.r[0]) + ' al ' + fechaCorta(I.r[1]) + '. Solo cuentan las citas atendidas y cobradas.</p>';
+  var per = [["hoy", "Hoy"], ["ayer", "Ayer"], ["semana", "Esta semana"], ["mes", "Este mes"], ["pasado", "Mes pasado"]];
+  var dia = k === "hoy" || k === "ayer";
+  var h = '<h3 class="tit">' + (solo ? "Mis ventas" : dia ? "Cierre del día" : "Ventas y pagos") + '</h3><div class="chips" style="margin-bottom:8px">' + per.map(function(x){ return '<button type="button" class="chip' + (k === x[0] ? " sel" : "") + '" data-a="infPer" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+    '<p class="nota">Del ' + fechaCorta(I.r[0]) + ' al ' + fechaCorta(I.r[1]) + '. Solo cuentan las citas marcadas como Realizada con su pago: una cita agendada no suma.</p>';
+  var scl = citasSinCerrar().filter(function(c){ return c.f >= I.r[0] && c.f <= I.r[1]; });
+  if (scl.length) h += '<div class="recobj"><span>⚠️ ' + scl.length + ' sin cerrar en este período: no suman hasta que se marquen.</span><button type="button" class="btn" data-a="sinCerrar">Revisar</button></div>';
+  var medT = {Efectivo: 0, Tarjeta: 0, Transferencia: 0};
+  function medHtml(m){ return '<div class="dato2"><span>💳 Tarjeta (Transbank)</span><b>' + plata(m.Tarjeta || 0) + '</b></div><div class="dato2"><span>💵 Efectivo</span><b>' + plata(m.Efectivo || 0) + '</b></div><div class="dato2"><span>📲 Transferencia</span><b>' + plata(m.Transferencia || 0) + '</b></div>'; }
   var tot = {n: 0, v: 0, g: 0, pr: 0}, txt = "📊 Ventas " + E.negocio.nombre + " (" + fechaCorta(I.r[0]) + " al " + fechaCorta(I.r[1]) + ")\n";
   I.filas.forEach(function(f){
     tot.n += f.n; tot.v += f.ventas; tot.g += f.gana; tot.pr += f.prop;
+    Object.keys(f.med).forEach(function(m){ medT[m] = (medT[m] || 0) + f.med[m]; });
     var pg = f.pg, modo = pg.m === "com" ? "Comisión " + pg.pct + " %" : pg.m === "mixto" ? "Sueldo + " + pg.pct + " %" : "Sueldo fijo";
     h += '<div class="card"><h2><span class="pt" style="background:' + esc(f.p.color) + '"></span> ' + esc(f.p.nombre) + ' <small style="color:var(--suave);font-weight:400">· ' + modo + '</small></h2>' +
-      '<div class="dato2"><span>Atenciones</span><b>' + f.n + '</b></div><div class="dato2"><span>Vendió</span><b>' + plata(f.ventas) + '</b></div>' +
+      '<div class="dato2"><span>Realizadas</span><b>' + f.n + '</b></div>' + (f.nf || f.nc || f.ns ? '<div class="dato2"><span>No asistió · Canceladas · Sin cerrar</span><b>' + f.nf + ' · ' + f.nc + ' · ' + f.ns + '</b></div>' : '') +
+      '<div class="dato2"><span>Vendió</span><b>' + plata(f.ventas) + '</b></div>' + medHtml(f.med) +
       (pg.m !== "fijo" ? '<div class="dato2"><span>Comisión (' + pg.pct + ' %)</span><b>' + plata(f.com) + '</b></div>' : '') +
       (pg.m !== "com" ? '<div class="dato2"><span>Sueldo base' + (I.mensual ? '' : ' (se suma en el mes)') + '</span><b>' + plata(f.base) + '</b></div>' : '') +
       '<div class="dato2"><span><b>Le corresponde</b></span><b>' + plata(f.gana) + '</b></div><div class="dato2"><span>Propinas (son suyas)</span><b>' + plata(f.prop) + '</b></div>' +
       (solo ? '' : '<div class="dato2"><span>Queda para el negocio</span><b>' + mon(f.ventas - f.gana) + '</b></div>') + '</div>';
     txt += "\n• " + f.p.nombre + ": vendió " + plata(f.ventas) + " (" + f.n + " atenciones), le corresponde " + plata(f.gana) + (f.prop ? " + " + plata(f.prop) + " de propinas" : "");
   });
-  if (!solo && I.filas.length > 1){
-    h += '<div class="card"><h2>Total del negocio</h2><div class="dato2"><span>Vendido</span><b>' + plata(tot.v) + '</b></div><div class="dato2"><span>Para los profesionales</span><b>' + plata(tot.g) + '</b></div><div class="dato2"><span><b>Queda para el negocio</b></span><b>' + mon(tot.v - tot.g) + '</b></div><div class="dato2"><span>Propinas (aparte)</span><b>' + plata(tot.pr) + '</b></div></div>';
-    txt += "\n\nTotal vendido " + plata(tot.v) + ". Queda para el negocio " + mon(tot.v - tot.g) + ".";
+  if (!solo){
+    h += '<div class="card" style="border-color:var(--primario)"><h2>Total del negocio</h2><div class="dato2"><span>Realizadas</span><b>' + tot.n + '</b></div><div class="dato2"><span>Vendido</span><b>' + plata(tot.v) + '</b></div>' + medHtml(medT) +
+      '<p class="nota" style="margin:6px 0">El total de 💳 Tarjeta (incluye propinas pagadas con tarjeta) es el que debe cuadrar con tu cierre de Transbank.</p>' + '<div class="dato2"><span>Para los profesionales</span><b>' + plata(tot.g) + '</b></div><div class="dato2"><span><b>Queda para el negocio</b></span><b>' + mon(tot.v - tot.g) + '</b></div><div class="dato2"><span>Propinas (aparte)</span><b>' + plata(tot.pr) + '</b></div></div>';
+    txt += "\n\nTotal vendido " + plata(tot.v) + " (tarjeta " + plata(medT.Tarjeta) + ", efectivo " + plata(medT.Efectivo) + ", transferencia " + plata(medT.Transferencia) + "). Queda para el negocio " + mon(tot.v - tot.g) + ".";
   }
   h += '<p class="nota">La comisión se calcula sobre lo realmente cobrado (con descuento) y sin la propina. El sueldo base solo se suma en "Este mes" y "Mes pasado".</p>' +
     '<div class="acciones"><a class="btn wa" target="_blank" rel="noopener" href="' + esc(waLink("", txt)) + '">Enviar resumen por WhatsApp</a></div>';
@@ -1678,6 +1777,7 @@ var ACC = {
   abrirFecha: function(el){ try { if (el.showPicker) el.showPicker(); } catch (e){} },
   libres: hojaLibres,
   recordarManana: hojaRecordar,
+  sinCerrar: function(){ cerrarHoja(); hojaSinCerrar(); },
   verCita: function(el){ hojaCitaVer(el.getAttribute("data-id")); },
   tocarHora: function(el, ev){
     var tl = $("#tl"), r = tl.getBoundingClientRect(), a = +tl.getAttribute("data-a0");
@@ -1700,15 +1800,15 @@ var ACC = {
   cTip: function(el){ C.tip = +el.getAttribute("data-id"); redibujarHoja(); },
   cPago: function(el){ C.pago = el.getAttribute("data-id"); redibujarHoja(); },
   cobrar: function(){
-    var c = cita(C.id); c.t0 = c.t; c.t = Math.max(0, C.base - C.desc); c.tip = C.tip; c.pago = C.pago; c.est = "hecha";
-    guardar(); cerrarHoja(); dibujar(); confeti(); toast("Cita cobrada ✓");
+    var c = cita(C.id); c.t0 = c.t; c.t = Math.max(0, C.base - C.desc); c.tip = C.tip; c.pago = C.pago; marcarEst(c, "hecha");
+    guardar(); cerrarHoja(); dibujar(); confeti(); toast("Realizada y pagada ✓");
   },
   fRep: function(el){ F.rep = +el.getAttribute("data-id"); redibujarHoja(); vincularCliente(); },
   fVeces: function(el){ F.veces = +el.getAttribute("data-id"); redibujarHoja(); vincularCliente(); },
   cancelarSerie: function(el){
     var c = cita(el.getAttribute("data-id")), clave = c.f + hhmm(c.i);
     var lista = E.citas.filter(function(x){ return x.g && x.g === c.g && x.est === "pend" && (x.f + hhmm(x.i)) >= clave; });
-    confirmar("Se cancelarán " + lista.length + " citas: esta y las siguientes de esta serie.", "Cancelar " + lista.length, function(){ lista.forEach(function(x){ x.est = "cancelada"; }); guardar(); cerrarHoja(); dibujar(); toast("Serie cancelada"); }, true);
+    confirmar("Se cancelarán " + lista.length + " citas: esta y las siguientes de esta serie.", "Cancelar " + lista.length, function(){ lista.forEach(function(x){ marcarEst(x, "cancelada"); }); guardar(); cerrarHoja(); dibujar(); toast("Serie cancelada"); }, true);
   },
   bloquear: function(){ var f = F.f, i = F.i, p = F.p; cerrarHoja(); hojaBloqueo(f, i, p); },
   bMotivo: function(el){ F.n = el.getAttribute("data-id"); var m = $("#bMot"); if (m) m.value = F.n; },
@@ -1717,9 +1817,9 @@ var ACC = {
   siguiente: function(el){ hojaCitaVer(el.getAttribute("data-id")); },
   marcarRec: function(el){ var c = cita(el.getAttribute("data-id")); if (c){ c.rec = true; guardar(); if (!el.getAttribute("data-keep")) el.textContent = "Recordar de nuevo por WhatsApp"; else el.textContent = "✓ Enviado"; } },
   faltaTel: function(el){ var c = cita(el.getAttribute("data-id")); var k = cli(c.c); cerrarHoja(); if (k) hojaCliente(k); else toast("Agrega el cliente primero."); },
-  estadoCita: function(el){ if (el.getAttribute("data-e") === "hecha"){ var idc = el.getAttribute("data-id"); cerrarHoja(); return hojaCobro(idc); } var c = cita(el.getAttribute("data-id")); c.est = el.getAttribute("data-e"); guardar(); cerrarHoja(); dibujar(); toast(c.est === "hecha" ? "Cita cobrada ✓" : c.est === "novino" ? "Marcada como no vino" : "Cita pendiente"); },
+  estadoCita: function(el){ if (el.getAttribute("data-e") === "hecha"){ var idc = el.getAttribute("data-id"); cerrarHoja(); return hojaCobro(idc); } var c = cita(el.getAttribute("data-id")); if (esSoloProf() && c.est === "hecha") return toast("Solo el dueño puede cambiar una cita realizada."); marcarEst(c, el.getAttribute("data-e")); guardar(); cerrarHoja(); dibujar(); toast(c.est === "novino" ? "Marcada: no asistió" : "Cita agendada de nuevo"); },
   editCita: function(el){ var c = cita(el.getAttribute("data-id")); cerrarHoja(); editarCita(c); },
-  cancelarCita: function(el){ var id = el.getAttribute("data-id"); confirmar("¿Cancelar esta cita? La hora queda libre.", "Cancelar cita", function(){ cita(id).est = "cancelada"; guardar(); cerrarHoja(); dibujar(); toast("Cita cancelada"); }, true); },
+  cancelarCita: function(el){ var id = el.getAttribute("data-id"); confirmar("¿Cancelar esta cita? La hora queda libre.", "Cancelar cita", function(){ marcarEst(cita(id), "cancelada"); guardar(); cerrarHoja(); dibujar(); toast("Cita cancelada"); }, true); },
   borrarCita: function(el){ var id = el.getAttribute("data-id"); confirmar("¿Borrar esta cita para siempre?", "Borrar", function(){ E.citas = E.citas.filter(function(c){ return c.id !== id; }); guardar(); cerrarHoja(); dibujar(); }, true); },
   cliTab: function(el){ UI.cliTab = el.getAttribute("data-id"); dibujar(); },
   nuevoCliente: function(){ if (limite("cli")) return; hojaCliente(null); },
@@ -1773,6 +1873,20 @@ var IN = {
   saltoFecha: function(el){ if (el.value){ UI.fecha = el.value; dibujar(); } },
   fCli: function(el){ F.cn = el.value; F.c = null; mostrarSug(); var nuevoTel = $("#fTel"); var exacto = E.cli.some(function(k){ return k.nombre.toLowerCase() === F.cn.trim().toLowerCase(); }); if (!!nuevoTel !== (!!F.cn.trim() && !exacto)) { var pos = el.selectionStart; redibujarHoja(); var n = $("#fCli"); if (n){ n.focus(); try { n.setSelectionRange(pos, pos); } catch (e){} } mostrarSug(); } },
   fTel: function(el){ F.tel = el.value; },
+  pegarTel: function(el){
+    var donde = el.getAttribute("data-id");
+    if (!navigator.clipboard || !navigator.clipboard.readText){ toast("Mantén presionado el campo WhatsApp y elige Pegar."); var c = $(donde === "k" ? "#kTel" : "#fTel"); if (c) c.focus(); return; }
+    navigator.clipboard.readText().then(function(t){ ponerContacto(donde, leerContacto(t)); }, function(){ toast("Mantén presionado el campo WhatsApp y elige Pegar."); var c = $(donde === "k" ? "#kTel" : "#fTel"); if (c) c.focus(); });
+  },
+  contactoTel: function(el){
+    var donde = el.getAttribute("data-id");
+    try {
+      navigator.contacts.select(["name", "tel"], {multiple: false}).then(function(l){
+        var x = l && l[0]; if (!x) return;
+        ponerContacto(donde, {tel: x.tel && x.tel[0] ? telBonito(x.tel[0]) : "", nombre: x.name && x.name[0] ? String(x.name[0]).slice(0, 60) : ""});
+      }, function(){});
+    } catch (e){ toast("Tu teléfono no permite elegir contactos desde aquí. Usa \"Pegar número\"."); }
+  },
   fDur: function(el, ev){ F.d = +el.value || 0; F.dMan = true; if (ev.type === "change"){ redibujarHoja(); vincularCliente(); } },
   fPre: function(el){ F.t = +el.value || 0; F.tMan = true; },
   fFecha: function(el){ if (el.value){ F.f = el.value; redibujarHoja(); vincularCliente(); } },
