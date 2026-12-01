@@ -13,6 +13,7 @@ var TEMAKEY = "ord_cot_tema";
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cotizador">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
@@ -48,7 +49,7 @@ var TEMAKEY = "ord_cot_tema";
     --p2:hsl(from var(--primario) calc(h - 16) s calc(l + 14));
   }
 }
-@media not all{
+@media (prefers-color-scheme:dark){
   :root:not([data-tema="claro"]){
     --fondo:#061211; --tarjeta:#0e1f1e; --tarjeta2:#142a28; --texto:#e8f5f2; --suave:#9db7b3;
     --borde:#21403d; --campo:#091615;
@@ -264,10 +265,12 @@ label.mini.un{flex:0 0 96px;min-width:96px}
 .fr-ok{background:var(--ok-fondo);color:var(--ok)}
 .fr-aviso{background:var(--aviso-fondo);color:var(--aviso)}
 .fr-mal{background:var(--mal-fondo);color:var(--mal)}
+.ayuda-items{font-size:13px;margin:0 0 8px;background:var(--tarjeta2);border-radius:12px;padding:8px 10px}
+.chk.gcat{margin:0 4px 16px;font-weight:600;font-size:14px;align-items:flex-start}
 :root{--primario:#0f766e;--grad:var(--primario);--brillo:none;--brillo-c:none;--grad-calido:#f59e0b}
 .btn.cal{color:#1b2430;box-shadow:none}
 .btn.pri,.seg button.sel{box-shadow:none}
-@media not all{:root:not([data-tema="claro"]){--malla1:rgba(15,118,110,.14);--malla2:transparent;--malla3:transparent}}
+@media (prefers-color-scheme:dark){:root:not([data-tema="claro"]){--malla1:rgba(15,118,110,.14);--malla2:transparent;--malla3:transparent}}
 :root[data-tema="oscuro"]{--malla1:rgba(15,118,110,.14);--malla2:transparent;--malla3:transparent}
 @media (prefers-color-scheme:light){
 :root:not([data-tema="oscuro"]){--fondo:#edf6f3;--tarjeta2:#f4faf8;--borde:#d4e6e0;--malla1:transparent;--malla2:transparent;--malla3:transparent}
@@ -287,7 +290,7 @@ label.mini.un{flex:0 0 96px;min-width:96px}
 :root[data-tema="claro"] .btn.wa{background:#25d366;color:#052e16;box-shadow:none}
 :root[data-tema="claro"] .pr,:root[data-tema="claro"] .stat b.av{background:none;color:#b45309;-webkit-text-fill-color:currentColor}
 :root[data-tema="claro"] .card{box-shadow:0 6px 20px -12px rgba(15,118,110,.30)}
-:root{color-scheme:light}</style>
+</style>
 </head>
 <body>
 <header class="top"><div class="wrap"><span class="marca" id="marca"></span><div class="seg" id="tabs"></div></div></header>
@@ -660,7 +663,9 @@ function nuevaCot() {
   var h = hoyISO(), n = E.cfg.correl;
   return { retiene: 1, transf: 1, linkPago: E.neg.linkPago || "", id: uid(), num: "COT-" + pad(n, 4), fecha: h, validez: E.cfg.validez, cli: { n: "", rut: "", tel: "", mail: "" }, proyecto: "", lugar: "", items: [], dv: { t: "pct", v: 0 }, modo: E.cfg.modo, tasa: E.cfg.honTasa, enviada: "", anticipo: PRO ? E.cfg.anticipo : 0, notas: "", estado: "borrador" };
 }
+var edGcat = true;
 function abrirEd(id) {
+  edGcat = true;
   if (id) { var c = E.cots.filter(function (x) { return x.id === id; })[0]; if (!c) return; ed = JSON.parse(JSON.stringify(c)); edNuevo = false; }
   else { if (soloLectura()) return hojaPausa(); if (DEMO && demoUsadas() >= LIM_DEMO) return hojaPagar(MSG_LIM); ed = nuevaCot(); edNuevo = true; if (!PRO) ed.items.push({ id: uid(), n: "", c: 1, p: 0, k: 0, r: "mat" }); }
   pintarEd();
@@ -675,6 +680,7 @@ function filaItem(it, ix) {
 }
 function tarjetaRubro(r, tit, ph, n) {
   var h = '<div class="card"><div class="paso">' + n + " · " + tit + "</div>";
+  if (PRO && r === "mat") h += '<p class="nota ayuda-items">🔎 <b>Buscar en mi catálogo</b>: solo para lo que ya tienes guardado. ➕ <b>Agregar línea en blanco</b>: para un producto o servicio nuevo que no está en tu catálogo.</p>';
   if (PRO) h += '<input type="search" data-bus="' + r + '" placeholder="' + esc(ph) + '" autocomplete="off"><div class="res" id="res-' + r + '"></div>';
   h += '<div id="lin-' + r + '">';
   ed.items.forEach(function (it, ix) { if ((it.r || "mat") === r) h += filaItem(it, ix); });
@@ -690,6 +696,7 @@ function pintarEd() {
   if (PRO) h += '<label class="l" for="c-p">Proyecto u obra</label><input id="c-p" data-f="proyecto" maxlength="90" placeholder="Ej.: Instalación eléctrica local 2" value="' + esc(c.proyecto) + '"><label class="l" for="c-l">Lugar</label><input id="c-l" data-f="lugar" maxlength="90" placeholder="Ej.: Temuco" value="' + esc(c.lugar) + '"><button class="btn" data-a="ultima">Cargar la última cotización de este cliente</button>';
   h += "</div>";
   RUBROS.forEach(function (r) { h += tarjetaRubro(r[0], r[1], r[2], cn++); });
+  if (PRO) h += '<label class="chk gcat"><input type="checkbox" id="c-gcat"' + (edGcat ? " checked" : "") + "> Guardar en «Mi catálogo» los ítems nuevos de esta cotización, para la próxima vez</label>";
   h += '</div><div class="colx"><div class="card"><div class="paso">' + cn++ + " · Descuento, IVA y validez</div>";
   h += '<div class="dos"><div><label class="l" for="d-t">Descuento</label><select id="d-t" data-f="dv.t"><option value="pct"' + (c.dv.t === "pct" ? " selected" : "") + '>En %</option><option value="monto"' + (c.dv.t === "monto" ? " selected" : "") + '>En $</option></select></div><div><label class="l" for="d-v">Valor</label><input id="d-v" data-f="dv.v" inputmode="decimal" placeholder="0" value="' + (c.dv.v ? String(c.dv.v).replace(".", ",") : "") + '"></div></div>';
   h += '<label class="l" for="c-i">Los precios que escribí…</label><select id="c-i" data-f="modo"><option value="mas"' + (c.modo === "mas" ? " selected" : "") + '>no incluyen IVA (se suma 19 %)</option><option value="con"' + (c.modo === "con" ? " selected" : "") + '>ya incluyen IVA</option><option value="exento"' + (c.modo === "exento" ? " selected" : "") + '>son exentos de IVA</option><option value="hon"' + (c.modo === "hon" ? " selected" : "") + '>son el valor bruto de una boleta de honorarios</option></select>';
@@ -739,13 +746,16 @@ function guardarEd(silencio) {
     if (!cl) { cl = { id: uid(), n: nom, rut: "", tel: "", mail: "" }; E.clientes.push(cl); }
     ["rut", "tel", "mail"].forEach(function (k) { if (c.cli[k]) cl[k] = c.cli[k]; });
   }
-  if (PRO) c.items.forEach(function (it) {
+  var nuevosCat = 0;
+  if (PRO && edGcat) c.items.forEach(function (it) {
     if (!it.n.trim() || it.p <= 0) return;
     var ya = E.cat.filter(function (x) { return x.r === it.r && x.n.toLowerCase() === it.n.trim().toLowerCase(); })[0];
-    if (!ya) E.cat.push({ id: uid(), n: it.n.trim(), p: it.p, k: it.k || 0, r: it.r, u: it.u || "" });
+    if (!ya) { E.cat.push({ id: uid(), n: it.n.trim(), p: it.p, k: it.k || 0, r: it.r, u: it.u || "" }); nuevosCat++; }
     else { ya.p = it.p; if (it.k) ya.k = it.k; if (it.u) ya.u = it.u; }
   });
-  edNuevo = false; guardar(); if (!silencio) aviso("Cotización guardada.");
+  edNuevo = false; guardar();
+  if (nuevosCat) aviso((silencio ? "" : "Cotización guardada. ") + nuevosCat + (nuevosCat === 1 ? " ítem nuevo quedó" : " ítems nuevos quedaron") + " en tu catálogo para la próxima vez.");
+  else if (!silencio) aviso("Cotización guardada.");
   return true;
 }
 function cerrarEd() { $("ed").className = ""; $("ed").innerHTML = ""; document.body.style.overflow = ""; ed = null; pintar(); }
@@ -1125,6 +1135,12 @@ function tourMostrar() {
   h += "</div>" + (tour.i === 0 ? '<button class="lnk" data-a="tourSalir" style="display:block;margin:6px auto 0">Omitir tutorial</button>' : "");
   tp.innerHTML = h; tp.className = "on" + (el ? "" : " centro");
   tour.els[0].className = "on" + (el ? "" : " osc");
+  tourPosicionar();
+  [120, 400, 900].forEach(function (ms) { setTimeout(tourPosicionar, ms); });
+}
+function tourPosicionar() {
+  if (!tour || !tour.els) return;
+  var p = PASOS[tour.i], el = p.el ? p.el() : null, sp = tour.els[1], tp = tour.els[2];
   var vh = innerHeight, th = tp.offsetHeight;
   if (el) {
     var r = el.getBoundingClientRect(), t0 = Math.max(6, r.top - 6), b0 = Math.min(vh - 6, r.bottom + 6);
@@ -1140,7 +1156,9 @@ function cerrarTut(silencio) {
   if (tour) { salirEd(); if (tour.els) tour.els.forEach(function (e) { e.remove(); }); tour = null; if (!silencio) { tab = "cots"; pintar(); } }
   if (!silencio) tutMarcar();
 }
-window.addEventListener("resize", function () { if (tour) tourMostrar(); });
+window.addEventListener("resize", function () { if (tour) tourPosicionar(); });
+document.addEventListener("scroll", function () { if (tour) tourPosicionar(); }, true);
+if (window.visualViewport) { visualViewport.addEventListener("resize", function () { if (tour) tourPosicionar(); }); visualViewport.addEventListener("scroll", function () { if (tour) tourPosicionar(); }); }
 var NOVEDADES = [{ v: "1.0", f: "24-11-2026", t: ["Primera versión del Cotizador: cotizaciones con PDF en tabla, catálogo, margen, clientes, estados y respaldo.", "Importar precios desde Excel o CSV y catálogos de ejemplo.", "Unidad por ítem, boleta de honorarios, validación de RUT, recordatorios de seguimiento, estadísticas, exportación a Excel y link de pago opcional y datos de transferencia en el PDF."] }];
 function novedades() {
   return '<div class="card ayuda"><h2>Novedades</h2>' + NOVEDADES.map(function (n) { return "<details" + (n === NOVEDADES[0] ? " open" : "") + "><summary>Versión " + n.v + " · " + n.f + "</summary><div><ul>" + n.t.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div></details>"; }).join("") + "</div>";
@@ -1249,6 +1267,7 @@ document.addEventListener("input", function (e) {
 document.addEventListener("change", function (e) {
   var t = e.target, f = t.files && t.files[0];
   if (t.id === "c-n" && ed) autocompletarCliente();
+  if (t.id === "c-gcat") edGcat = t.checked;
   if (t.id === "a-tema") { try { localStorage.setItem(TEMAKEY, t.value); } catch (e) {} if (t.value === "auto") document.documentElement.removeAttribute("data-tema"); else document.documentElement.setAttribute("data-tema", t.value); }
   if (t.id === "c-r" || t.id === "a-rut" || t.id === "k-r") revisarRut(t);
   if (t.id === "c-lp" || t.id === "a-lp") revisarLink(t);

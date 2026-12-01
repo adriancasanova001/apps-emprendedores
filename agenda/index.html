@@ -829,10 +829,12 @@ function leerContacto(txt){
   return {tel: tel ? telBonito(tel) : "", nombre: nom.slice(0, 60)};
 }
 function botonesTel(donde){
-  var h = '<div class="acciones" style="margin-top:8px"><button type="button" class="btn" data-a="pegarTel" data-id="' + donde + '">📋 Pegar número</button>';
-  if (navigator.contacts && navigator.contacts.select) h += '<button type="button" class="btn" data-a="contactoTel" data-id="' + donde + '">👤 Elegir de mis contactos</button>';
-  return h + '</div>';
+  var conContactos = !!(navigator.contacts && navigator.contacts.select);
+  return '<div class="acciones" style="margin-top:8px">' + (conContactos
+    ? '<button type="button" class="btn" data-a="contactoTel" data-id="' + donde + '">👤 Elegir de mis contactos</button>'
+    : '<button type="button" class="btn" data-a="pegarTel" data-id="' + donde + '">📋 Pegar número</button>') + '</div>';
 }
+function ayudaTel(){ return navigator.contacts && navigator.contacts.select ? "Toca \"Elegir de mis contactos\" y elige al cliente: se llenan el nombre y el número." : "En WhatsApp, mantén presionado el número del cliente, elige Copiar y toca \"Pegar número\"."; }
 function ponerContacto(donde, r){
   if (!r.tel && !r.nombre){ toast("No encontré un número en lo que copiaste."); return; }
   if (donde === "k"){
@@ -1510,7 +1512,7 @@ function hojaCliente(k){
   MESES.forEach(function(m, j){ meses += '<option value="' + dos(j + 1) + '"' + (+cm[0] === j + 1 ? " selected" : "") + '>' + cap(m) + '</option>'; });
   abrirHoja('<h3 class="tit">' + (k ? "Editar cliente" : "Nuevo cliente") + '</h3>' +
     '<label class="l" for="kNom">Nombre</label><input type="text" id="kNom" value="' + esc(F.nombre) + '" maxlength="60" data-in="kNom">' +
-    '<label class="l" for="kTel">WhatsApp</label><input type="tel" id="kTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="kTel">' + botonesTel("k") + '<p class="nota" style="margin-top:4px">En WhatsApp, mantén presionado el número del cliente, elige Copiar y toca "Pegar número".</p>' +
+    '<label class="l" for="kTel">WhatsApp</label><input type="tel" id="kTel" inputmode="tel" placeholder="9 1234 5678" value="' + esc(F.tel) + '" data-in="kTel">' + botonesTel("k") + '<p class="nota" style="margin-top:4px">' + ayudaTel() + '</p>' +
     '<label class="l">Cumpleaños (opcional)</label><div class="fila2"><select data-in="kDia" aria-label="Día">' + dias + '</select><select data-in="kMes" aria-label="Mes">' + meses + '</select></div>' +
     '<label class="l" for="kNot">Notas</label><textarea id="kNot" data-in="kNot" placeholder="Ej: prefiere degradado bajo, llega siempre puntual">' + esc(F.notas) + '</textarea>' +
     '<div class="acciones"><button type="button" class="btn pri" data-a="guardarCliente">Guardar</button>' + (k ? '<button type="button" class="btn mal" data-a="borrarCliente" data-id="' + k.id + '">Borrar</button>' : '') + '</div>');
@@ -1764,6 +1766,20 @@ function htmlBienvenida(){
     '<div class="acciones"><button type="button" class="btn pri block" data-a="empezar">Empezar</button></div>';
 }
 var ACC = {
+  pegarTel: function(el){
+    var donde = el.getAttribute("data-id");
+    if (!navigator.clipboard || !navigator.clipboard.readText){ toast("Mantén presionado el campo WhatsApp y elige Pegar."); var c = $(donde === "k" ? "#kTel" : "#fTel"); if (c) c.focus(); return; }
+    navigator.clipboard.readText().then(function(t){ ponerContacto(donde, leerContacto(t)); }, function(){ toast("Mantén presionado el campo WhatsApp y elige Pegar."); var c = $(donde === "k" ? "#kTel" : "#fTel"); if (c) c.focus(); });
+  },
+  contactoTel: function(el){
+    var donde = el.getAttribute("data-id");
+    try {
+      navigator.contacts.select(["name", "tel"], {multiple: false}).then(function(l){
+        var x = l && l[0]; if (!x) return;
+        ponerContacto(donde, {tel: x.tel && x.tel[0] ? telBonito(x.tel[0]) : "", nombre: x.name && x.name[0] ? String(x.name[0]).slice(0, 60) : ""});
+      }, function(){});
+    } catch (e){ toast("Tu teléfono no permite elegir contactos desde aquí. Usa \"Pegar número\"."); }
+  },
   cerrar: cerrarHoja, cerrarDlg: cerrarDlg,
   okDlg: function(){ var f = _okFn; _okFn = null; cerrarDlg(); if (f) f(); },
   plan: function(){ if (!esCompleta()) hojaPlan(""); },
@@ -1873,20 +1889,6 @@ var IN = {
   saltoFecha: function(el){ if (el.value){ UI.fecha = el.value; dibujar(); } },
   fCli: function(el){ F.cn = el.value; F.c = null; mostrarSug(); var nuevoTel = $("#fTel"); var exacto = E.cli.some(function(k){ return k.nombre.toLowerCase() === F.cn.trim().toLowerCase(); }); if (!!nuevoTel !== (!!F.cn.trim() && !exacto)) { var pos = el.selectionStart; redibujarHoja(); var n = $("#fCli"); if (n){ n.focus(); try { n.setSelectionRange(pos, pos); } catch (e){} } mostrarSug(); } },
   fTel: function(el){ F.tel = el.value; },
-  pegarTel: function(el){
-    var donde = el.getAttribute("data-id");
-    if (!navigator.clipboard || !navigator.clipboard.readText){ toast("Mantén presionado el campo WhatsApp y elige Pegar."); var c = $(donde === "k" ? "#kTel" : "#fTel"); if (c) c.focus(); return; }
-    navigator.clipboard.readText().then(function(t){ ponerContacto(donde, leerContacto(t)); }, function(){ toast("Mantén presionado el campo WhatsApp y elige Pegar."); var c = $(donde === "k" ? "#kTel" : "#fTel"); if (c) c.focus(); });
-  },
-  contactoTel: function(el){
-    var donde = el.getAttribute("data-id");
-    try {
-      navigator.contacts.select(["name", "tel"], {multiple: false}).then(function(l){
-        var x = l && l[0]; if (!x) return;
-        ponerContacto(donde, {tel: x.tel && x.tel[0] ? telBonito(x.tel[0]) : "", nombre: x.name && x.name[0] ? String(x.name[0]).slice(0, 60) : ""});
-      }, function(){});
-    } catch (e){ toast("Tu teléfono no permite elegir contactos desde aquí. Usa \"Pegar número\"."); }
-  },
   fDur: function(el, ev){ F.d = +el.value || 0; F.dMan = true; if (ev.type === "change"){ redibujarHoja(); vincularCliente(); } },
   fPre: function(el){ F.t = +el.value || 0; F.tMan = true; },
   fFecha: function(el){ if (el.value){ F.f = el.value; redibujarHoja(); vincularCliente(); } },
