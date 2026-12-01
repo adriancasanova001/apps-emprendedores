@@ -46,7 +46,7 @@
     --p2:hsl(from var(--primario) calc(h - 16) s calc(l + 14));
   }
 }
-@media (prefers-color-scheme:dark){
+@media not all{
   :root:not([data-tema="claro"]){
     --fondo:#061211; --tarjeta:#0e1f1e; --tarjeta2:#142a28; --texto:#e8f5f2; --suave:#9db7b3;
     --borde:#21403d; --campo:#091615;
@@ -367,7 +367,7 @@ nav.tabs .mas{background:var(--grad);color:var(--sobre-primario);box-shadow:var(
 :root[data-tema="claro"] .hero .ey{background:#d6efe7;color:#0f766e;border-color:transparent}
 :root[data-tema="claro"] .btn.cal{background:#f59e0b;color:#1b2430;box-shadow:none}
 :root[data-tema="claro"] .btn.wa,:root[data-tema="claro"] .chip.wa{background:#25d366;box-shadow:none}
-@media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .hero::before,:root:not([data-tema="claro"]) .hero::after,:root:not([data-tema="claro"]) .siguiente::after{display:none}
+@media not all{:root:not([data-tema="claro"]) .hero::before,:root:not([data-tema="claro"]) .hero::after,:root:not([data-tema="claro"]) .siguiente::after{display:none}
 :root:not([data-tema="claro"]) .btn.cal,:root:not([data-tema="claro"]) .btn.wa{box-shadow:none}
 :root:not([data-tema="claro"]) .btn.cal{background:#f59e0b;color:#1b2430}
 :root:not([data-tema="claro"]) .btn.wa,:root:not([data-tema="claro"]) .chip.wa{background:#25d366}
@@ -381,7 +381,7 @@ nav.tabs .mas{background:var(--grad);color:var(--sobre-primario);box-shadow:var(
 :root[data-tema="oscuro"] .hero p{color:#fff}
 :root[data-tema="oscuro"] .hero,:root[data-tema="oscuro"] .cierre{box-shadow:0 10px 30px -14px rgba(0,0,0,.6)}
 :root[data-tema="oscuro"]{--grad-calido:#f59e0b}
-</style>
+:root{color-scheme:light}</style>
 </head>
 <body>
 <div id="avisoGuardado">No se pudo usar el almacenamiento del navegador: tus cambios no se guardarán al cerrar. Usa "Respaldo" en Ajustes para guardar un archivo.</div>
@@ -723,6 +723,8 @@ function vDia(f){
     hechas.forEach(function(c){ var m = c.pago || "Efectivo"; pp[m] = (pp[m] || 0) + c.t + (c.tip || 0); });
     h += '<div class="cierre"><b>🎉 ¡Día cerrado!</b><small>' + hechas.length + ' ' + (hechas.length > 1 ? "atenciones" : "atención") + ' · cobraste ' + plata(cob) + (tips ? ' + ' + plata(tips) + ' de propina' : '') + '</small><small>' + Object.keys(pp).map(function(m){ return m + ' ' + plata(pp[m]); }).join(' · ') + '</small></div>';
   }
+  var scl = citasSinCerrar();
+  if (scl.length) h += '<div class="recobj"><span>⚠️ ' + scl.length + (scl.length > 1 ? ' citas sin cerrar' : ' cita sin cerrar') + ': ya pasó su hora y no se marcó Realizada ni No asistió.</span><button type="button" class="btn" data-a="sinCerrar">Revisar</button></div>';
   if (f === hoyISO()){
     var man = sumaDias(f, 1);
     var rm = E.citas.filter(function(c){ return c.f === man && c.est === "pend" && !c.rec && telCli(c); });
@@ -1006,24 +1008,59 @@ function hojaCitaVer(id){
       '<div class="acciones"><button type="button" class="btn mal" data-a="borrarCita" data-id="' + c.id + '">Quitar bloqueo</button></div>');
   }
   var p = prof(c.p), tel = telCli(c);
-  var estados = {pend: ["Pendiente", ""], hecha: ["Atendida y cobrada", "ok"], novino: ["No vino", "mal"], cancelada: ["Cancelada", "mal"]};
+  var estados = {pend: ["Agendada", ""], hecha: ["Realizada", "ok"], novino: ["No asistió", "mal"], cancelada: ["Cancelada", "mal"]}; if (!estados[c.est]) c.est = "pend";
+  var solo = esSoloProf(), bloqueada = solo && c.est === "hecha", pasada = citaEmpezo(c);
   var h = '<h3 class="tit">' + esc(nomCli(c)) + '</h3><span class="etq ' + estados[c.est][1] + '">' + estados[c.est][0] + '</span>' + (c.g ? ' <span class="etq">Se repite</span>' : '') + (c.origen === "online" ? ' <span class="etq">Reservó por internet</span>' : '') +
     '<div class="card" style="margin-top:12px"><div class="dato"><span>Día</span><span>' + esc(cap(fechaLarga(c.f))) + '</span></div>' +
     '<div class="dato"><span>Hora</span><span>' + hhmm(c.i) + ' a ' + hhmm(c.i + c.d) + ' (' + durTxt(c.d) + ')</span></div>' +
     '<div class="dato"><span>Servicios</span><span>' + esc((c.sn || []).join(" + ") || "—") + '</span></div>' +
     (E.prof.length > 1 ? '<div class="dato"><span>Profesional</span><span>' + esc(p ? p.nombre : "—") + '</span></div>' : '') +
     '<div class="dato"><span>Precio</span><span><b>' + plata(c.t) + '</b></span></div>' +
-    (c.est === "hecha" && c.pago ? '<div class="dato"><span>Pago</span><span>' + esc(c.pago) + (c.tip ? ' · propina ' + plata(c.tip) : '') + (c.t0 && c.t0 !== c.t ? ' · antes ' + plata(c.t0) : '') + '</span></div>' : '') +
+    (c.est === "hecha" && c.pago ? '<div class="dato"><span>Pago</span><span>' + esc(c.pago === "Tarjeta" ? "Tarjeta (Transbank)" : c.pago) + (c.tip ? ' · propina ' + plata(c.tip) : '') + (c.t0 && c.t0 !== c.t ? ' · antes ' + plata(c.t0) : '') + '</span></div>' : '') +
     (c.n ? '<div class="dato"><span>Nota</span><span>' + esc(c.n) + '</span></div>' : '') + '</div>';
   h += '<div class="acciones">' +
-    (tel && c.est === "pend" ? '<a class="btn wa block" style="flex:1 1 100%" target="_blank" rel="noopener" href="' + waLink(tel, mensajeConf(c)) + '">' + (c.origen === "online" ? "Confirmar la reserva por WhatsApp" : "Enviar confirmación por WhatsApp") + '</a>' : '') +
-    (tel ? '<a class="btn wa block" style="flex:1 1 100%" target="_blank" rel="noopener" href="' + waLink(tel, mensajeCita(c)) + '" data-a="marcarRec" data-id="' + c.id + '">' + (c.rec ? "Recordar de nuevo por WhatsApp" : "Recordar por WhatsApp") + '</a>' : '<button type="button" class="btn block" data-a="faltaTel" data-id="' + c.id + '">Agregar WhatsApp para recordar</button>') + '</div>';
+    (tel && c.est === "pend" && !citaEmpezo(c) ? '<a class="btn wa block" style="flex:1 1 100%" target="_blank" rel="noopener" href="' + waLink(tel, mensajeConf(c)) + '">' + (c.origen === "online" ? "Confirmar la reserva por WhatsApp" : "Enviar confirmación por WhatsApp") + '</a>' : '') +
+    (c.est !== "pend" ? '' : tel ? '<a class="btn wa block" style="flex:1 1 100%" target="_blank" rel="noopener" href="' + waLink(tel, mensajeCita(c)) + '" data-a="marcarRec" data-id="' + c.id + '">' + (c.rec ? "Recordar de nuevo por WhatsApp" : "Recordar por WhatsApp") + '</a>' : '<button type="button" class="btn block" data-a="faltaTel" data-id="' + c.id + '">Agregar WhatsApp para recordar</button>') + '</div>';
   h += '<div class="acciones">';
-  if (c.est === "pend") h += '<button type="button" class="btn pri" data-a="estadoCita" data-id="' + c.id + '" data-e="hecha">Atendida y cobrada ✓</button><button type="button" class="btn" data-a="estadoCita" data-id="' + c.id + '" data-e="novino">No vino</button>';
-  else h += '<button type="button" class="btn" data-a="estadoCita" data-id="' + c.id + '" data-e="pend">Volver a pendiente</button>';
-  h += '</div><div class="acciones"><button type="button" class="btn" data-a="editCita" data-id="' + c.id + '">Editar o mover</button>' +
-    (c.est !== "cancelada" ? '<button type="button" class="btn mal" data-a="cancelarCita" data-id="' + c.id + '">Cancelar cita</button>' : '<button type="button" class="btn mal" data-a="borrarCita" data-id="' + c.id + '">Borrar</button>') + '</div>';
+  if (c.est === "pend") h += '<button type="button" class="btn pri" data-a="estadoCita" data-id="' + c.id + '" data-e="hecha">Realizada ✓ (registrar pago)</button><button type="button" class="btn" data-a="estadoCita" data-id="' + c.id + '" data-e="novino">No asistió</button>';
+  else if (!bloqueada && !(solo && pasada)) h += '<button type="button" class="btn" data-a="estadoCita" data-id="' + c.id + '" data-e="pend">Volver a agendada</button>';
+  h += '</div>';
+  if (bloqueada) h += '<p class="nota">Esta cita ya está realizada y pagada. Solo el dueño puede cambiarla.</p>';
+  else {
+    h += '<div class="acciones">' + (solo && pasada ? '' : '<button type="button" class="btn" data-a="editCita" data-id="' + c.id + '">Editar o mover</button>') +
+      (c.est !== "cancelada" ? (solo && pasada ? '' : '<button type="button" class="btn mal" data-a="cancelarCita" data-id="' + c.id + '">Cancelar cita</button>') : (solo ? '' : '<button type="button" class="btn mal" data-a="borrarCita" data-id="' + c.id + '">Borrar</button>')) + '</div>';
+    if (solo && pasada && c.est === "pend") h += '<p class="nota">Ya llegó su hora: márcala como Realizada o No asistió.</p>';
+  }
+  h += histHtml(c);
   if (c.g && c.est === "pend") h += '<div class="acciones"><button type="button" class="btn mal" data-a="cancelarSerie" data-id="' + c.id + '">Cancelar esta y las siguientes</button></div>';
+  abrirHoja(h);
+}
+function quienSoy(){ return typeof PRO !== "undefined" && PRO.nombre ? PRO.nombre : ""; }
+function marcarEst(c, e){ c.est = e; c.hist = (c.hist || []).concat([{e: e, por: quienSoy(), en: new Date().toISOString()}]).slice(-20); }
+function citaEmpezo(c){ var h = hoyISO(); return c.f < h || (c.f === h && c.i <= ahoraMin()); }
+function citaPasada(c){ var h = hoyISO(); return c.f < h || (c.f === h && c.i + c.d <= ahoraMin()); }
+function citasSinCerrar(){
+  var solo = esSoloProf();
+  return E.citas.filter(function(c){ return c.est === "pend" && !c.b && citaPasada(c) && (!solo || c.p === PRO.profId); })
+    .sort(function(a, b){ return (a.f + hhmm(a.i)) < (b.f + hhmm(b.i)) ? -1 : 1; });
+}
+var EST_TXT = {pend: "Agendada", hecha: "Realizada", novino: "No asistió", cancelada: "Cancelada", falto: "No asistió", cancel: "Cancelada"};
+function histHtml(c){
+  var l = c.hist || [];
+  if (!l.length) return "";
+  return '<div class="card"><h2 style="font-size:15px">Historial</h2>' + l.slice().reverse().map(function(x){
+    var d = new Date(x.en), cuando = isNaN(d) ? "" : d.getDate() + " " + MESES[d.getMonth()].slice(0, 3) + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    return '<div class="dato"><span>' + esc(EST_TXT[x.e] || x.e) + '</span><span>' + esc((x.por ? x.por + " · " : "") + cuando) + '</span></div>';
+  }).join("") + '</div>';
+}
+function hojaSinCerrar(){
+  var l = citasSinCerrar();
+  var h = '<h3 class="tit">Citas sin cerrar</h3><p class="nota">Ya pasó su hora y nadie las marcó como Realizada, No asistió o Cancelada. Mientras no se marquen, no suman venta ni se pagan.</p>';
+  if (!l.length) h += '<p class="nota">¡Todo al día! 🎉</p>';
+  l.forEach(function(c){
+    var p = prof(c.p);
+    h += '<button type="button" class="fila" style="width:100%;text-align:left;cursor:pointer" data-a="siguiente" data-id="' + c.id + '"><div style="flex:1;min-width:0"><b>' + esc(nomCli(c)) + '</b><small style="display:block;color:var(--suave)">' + esc(cap(fechaCorta(c.f))) + ' · ' + hhmm(c.i) + (p && !esSoloProf() ? ' · ' + esc(p.nombre) : '') + '</small></div><span class="etq">Cerrar</span></button>';
+  });
   abrirHoja(h);
 }
 var C = null;
@@ -1035,14 +1072,14 @@ function hojaCobro(id){
 }
 function htmlCobro(){
   var c = cita(C.id);
-  var h = '<h3 class="tit">Cobrar a ' + esc(nomCli(c)) + '</h3><p class="nota">' + esc((c.sn || []).join(" + ")) + ' · ' + plata(C.base) + '</p>';
+  var h = '<h3 class="tit">Realizada: registrar pago de ' + esc(nomCli(c)) + '</h3><p class="nota">' + esc((c.sn || []).join(" + ")) + ' · ' + plata(C.base) + '</p>';
   h += '<label class="l">Descuento</label><div class="chips">' + [0, 5, 10, 20].map(function(p){ return '<button type="button" class="chip' + (C.pct === p ? " sel" : "") + '" data-a="cPct" data-id="' + p + '">' + (p ? p + "%" : "Sin descuento") + '</button>'; }).join("") + '</div>' +
     '<input type="number" inputmode="numeric" min="0" placeholder="Otro descuento en $" value="' + (C.pct === -1 && C.desc ? C.desc : "") + '" data-in="cDesc" aria-label="Descuento en pesos" style="margin-top:8px">';
   h += '<label class="l">Propina</label><div class="chips">' + [0, 1000, 2000, 5000].map(function(n){ return '<button type="button" class="chip' + (C.tip === n ? " sel" : "") + '" data-a="cTip" data-id="' + n + '">' + (n ? plata(n) : "Sin propina") + '</button>'; }).join("") + '</div>' +
     '<input type="number" inputmode="numeric" min="0" placeholder="Otra propina en $" value="' + ([0, 1000, 2000, 5000].indexOf(C.tip) < 0 ? C.tip : "") + '" data-in="cTip" aria-label="Propina en pesos" style="margin-top:8px">';
-  h += '<label class="l">Medio de pago</label><div class="chips">' + ["Efectivo", "Transferencia", "Tarjeta"].map(function(m){ return '<button type="button" class="chip' + (C.pago === m ? " sel" : "") + '" data-a="cPago" data-id="' + m + '">' + m + '</button>'; }).join("") + '</div>';
-  h += '<div class="total"><span>Total a cobrar</span><b id="cTot">' + plata(totalCobro()) + '</b></div>' +
-    '<div class="acciones"><button type="button" class="btn pri block" data-a="cobrar">Cobrado ✓</button></div>';
+  h += '<label class="l">Medio de pago</label><div class="chips">' + ["Efectivo", "Tarjeta", "Transferencia"].map(function(m){ return '<button type="button" class="chip' + (C.pago === m ? " sel" : "") + '" data-a="cPago" data-id="' + m + '">' + (m === "Tarjeta" ? "Tarjeta (Transbank)" : m) + '</button>'; }).join("") + '</div>';
+  h += '<div class="total"><span>Total cobrado</span><b id="cTot">' + plata(totalCobro()) + '</b></div>' +
+    '<div class="acciones"><button type="button" class="btn pri block" data-a="cobrar">Guardar: realizada y pagada ✓</button></div>';
   return h;
 }
 function confeti(){
@@ -1182,6 +1219,7 @@ function guardarProf(){
 function rangoInf(k){
   var h = hoyISO(), d = pISO(h);
   if (k === "hoy") return [h, h];
+  if (k === "ayer"){ var y = sumaDias(h, -1); return [y, y]; }
   if (k === "semana"){ var i = inicioSemana(h); return [i, sumaDias(i, 6)]; }
   if (k === "mes") return [fISO(new Date(d.getFullYear(), d.getMonth(), 1)), fISO(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
   return [fISO(new Date(d.getFullYear(), d.getMonth() - 1, 1)), fISO(new Date(d.getFullYear(), d.getMonth(), 0))];
@@ -1195,30 +1233,42 @@ function calcInforme(k){
     var ventas = cs.reduce(function(s, c){ return s + (c.t || 0); }, 0), prop = cs.reduce(function(s, c){ return s + (c.tip || 0); }, 0);
     var pg = p.pago || {m: "fijo", pct: 0, base: 0};
     var com = pg.m !== "fijo" ? Math.round(ventas * pg.pct / 100) : 0, base = pg.m !== "com" && mensual ? pg.base : 0;
-    filas.push({p: p, pg: pg, n: cs.length, ventas: ventas, prop: prop, com: com, base: base, gana: com + base});
+    var med = {Efectivo: 0, Tarjeta: 0, Transferencia: 0};
+    cs.forEach(function(c){ var m = c.pago || "Efectivo"; med[m] = (med[m] || 0) + (c.t || 0) + (c.tip || 0); });
+    var ab = E.citas.filter(function(c){ return c.p === p.id && !c.b && c.f >= r[0] && c.f <= r[1]; });
+    filas.push({p: p, pg: pg, n: cs.length, ventas: ventas, prop: prop, com: com, base: base, gana: com + base, med: med,
+      nf: ab.filter(function(c){ return c.est === "novino"; }).length, nc: ab.filter(function(c){ return c.est === "cancelada"; }).length, ns: ab.filter(function(c){ return c.est === "pend" && citaPasada(c); }).length});
   });
   return {r: r, mensual: mensual, filas: filas};
 }
 function htmlInforme(){
   var k = F.per, I = calcInforme(k), solo = esSoloProf();
-  var per = [["hoy", "Hoy"], ["semana", "Esta semana"], ["mes", "Este mes"], ["pasado", "Mes pasado"]];
-  var h = '<h3 class="tit">' + (solo ? "Mis ventas" : "Ventas y pagos") + '</h3><div class="chips" style="margin-bottom:8px">' + per.map(function(x){ return '<button type="button" class="chip' + (k === x[0] ? " sel" : "") + '" data-a="infPer" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>' +
-    '<p class="nota">Del ' + fechaCorta(I.r[0]) + ' al ' + fechaCorta(I.r[1]) + '. Solo cuentan las citas atendidas y cobradas.</p>';
+  var per = [["hoy", "Hoy"], ["ayer", "Ayer"], ["semana", "Esta semana"], ["mes", "Este mes"], ["pasado", "Mes pasado"]];
+  var dia = k === "hoy" || k === "ayer";
+  var h = '<h3 class="tit">' + (solo ? "Mis ventas" : dia ? "Cierre del día" : "Ventas y pagos") + '</h3><div class="chips" style="margin-bottom:8px">' + per.map(function(x){ return '<button type="button" class="chip' + (k === x[0] ? " sel" : "") + '" data-a="infPer" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+    '<p class="nota">Del ' + fechaCorta(I.r[0]) + ' al ' + fechaCorta(I.r[1]) + '. Solo cuentan las citas marcadas como Realizada con su pago: una cita agendada no suma.</p>';
+  var scl = citasSinCerrar().filter(function(c){ return c.f >= I.r[0] && c.f <= I.r[1]; });
+  if (scl.length) h += '<div class="recobj"><span>⚠️ ' + scl.length + ' sin cerrar en este período: no suman hasta que se marquen.</span><button type="button" class="btn" data-a="sinCerrar">Revisar</button></div>';
+  var medT = {Efectivo: 0, Tarjeta: 0, Transferencia: 0};
+  function medHtml(m){ return '<div class="dato2"><span>💳 Tarjeta (Transbank)</span><b>' + plata(m.Tarjeta || 0) + '</b></div><div class="dato2"><span>💵 Efectivo</span><b>' + plata(m.Efectivo || 0) + '</b></div><div class="dato2"><span>📲 Transferencia</span><b>' + plata(m.Transferencia || 0) + '</b></div>'; }
   var tot = {n: 0, v: 0, g: 0, pr: 0}, txt = "📊 Ventas " + E.negocio.nombre + " (" + fechaCorta(I.r[0]) + " al " + fechaCorta(I.r[1]) + ")\n";
   I.filas.forEach(function(f){
     tot.n += f.n; tot.v += f.ventas; tot.g += f.gana; tot.pr += f.prop;
+    Object.keys(f.med).forEach(function(m){ medT[m] = (medT[m] || 0) + f.med[m]; });
     var pg = f.pg, modo = pg.m === "com" ? "Comisión " + pg.pct + " %" : pg.m === "mixto" ? "Sueldo + " + pg.pct + " %" : "Sueldo fijo";
     h += '<div class="card"><h2><span class="pt" style="background:' + esc(f.p.color) + '"></span> ' + esc(f.p.nombre) + ' <small style="color:var(--suave);font-weight:400">· ' + modo + '</small></h2>' +
-      '<div class="dato2"><span>Atenciones</span><b>' + f.n + '</b></div><div class="dato2"><span>Vendió</span><b>' + plata(f.ventas) + '</b></div>' +
+      '<div class="dato2"><span>Realizadas</span><b>' + f.n + '</b></div>' + (f.nf || f.nc || f.ns ? '<div class="dato2"><span>No asistió · Canceladas · Sin cerrar</span><b>' + f.nf + ' · ' + f.nc + ' · ' + f.ns + '</b></div>' : '') +
+      '<div class="dato2"><span>Vendió</span><b>' + plata(f.ventas) + '</b></div>' + medHtml(f.med) +
       (pg.m !== "fijo" ? '<div class="dato2"><span>Comisión (' + pg.pct + ' %)</span><b>' + plata(f.com) + '</b></div>' : '') +
       (pg.m !== "com" ? '<div class="dato2"><span>Sueldo base' + (I.mensual ? '' : ' (se suma en el mes)') + '</span><b>' + plata(f.base) + '</b></div>' : '') +
       '<div class="dato2"><span><b>Le corresponde</b></span><b>' + plata(f.gana) + '</b></div><div class="dato2"><span>Propinas (son suyas)</span><b>' + plata(f.prop) + '</b></div>' +
       (solo ? '' : '<div class="dato2"><span>Queda para el negocio</span><b>' + mon(f.ventas - f.gana) + '</b></div>') + '</div>';
     txt += "\n• " + f.p.nombre + ": vendió " + plata(f.ventas) + " (" + f.n + " atenciones), le corresponde " + plata(f.gana) + (f.prop ? " + " + plata(f.prop) + " de propinas" : "");
   });
-  if (!solo && I.filas.length > 1){
-    h += '<div class="card"><h2>Total del negocio</h2><div class="dato2"><span>Vendido</span><b>' + plata(tot.v) + '</b></div><div class="dato2"><span>Para los profesionales</span><b>' + plata(tot.g) + '</b></div><div class="dato2"><span><b>Queda para el negocio</b></span><b>' + mon(tot.v - tot.g) + '</b></div><div class="dato2"><span>Propinas (aparte)</span><b>' + plata(tot.pr) + '</b></div></div>';
-    txt += "\n\nTotal vendido " + plata(tot.v) + ". Queda para el negocio " + mon(tot.v - tot.g) + ".";
+  if (!solo){
+    h += '<div class="card" style="border-color:var(--primario)"><h2>Total del negocio</h2><div class="dato2"><span>Realizadas</span><b>' + tot.n + '</b></div><div class="dato2"><span>Vendido</span><b>' + plata(tot.v) + '</b></div>' + medHtml(medT) +
+      '<p class="nota" style="margin:6px 0">El total de 💳 Tarjeta (incluye propinas pagadas con tarjeta) es el que debe cuadrar con tu cierre de Transbank.</p>' + '<div class="dato2"><span>Para los profesionales</span><b>' + plata(tot.g) + '</b></div><div class="dato2"><span><b>Queda para el negocio</b></span><b>' + mon(tot.v - tot.g) + '</b></div><div class="dato2"><span>Propinas (aparte)</span><b>' + plata(tot.pr) + '</b></div></div>';
+    txt += "\n\nTotal vendido " + plata(tot.v) + " (tarjeta " + plata(medT.Tarjeta) + ", efectivo " + plata(medT.Efectivo) + ", transferencia " + plata(medT.Transferencia) + "). Queda para el negocio " + mon(tot.v - tot.g) + ".";
   }
   h += '<p class="nota">La comisión se calcula sobre lo realmente cobrado (con descuento) y sin la propina. El sueldo base solo se suma en "Este mes" y "Mes pasado".</p>' +
     '<div class="acciones"><a class="btn wa" target="_blank" rel="noopener" href="' + esc(waLink("", txt)) + '">Enviar resumen por WhatsApp</a></div>';
@@ -1339,6 +1389,7 @@ var ACC = {
   abrirFecha: function(el){ try { if (el.showPicker) el.showPicker(); } catch (e){} },
   libres: hojaLibres,
   recordarManana: hojaRecordar,
+  sinCerrar: function(){ cerrarHoja(); hojaSinCerrar(); },
   verCita: function(el){ hojaCitaVer(el.getAttribute("data-id")); },
   tocarHora: function(el, ev){
     var tl = $("#tl"), r = tl.getBoundingClientRect(), a = +tl.getAttribute("data-a0");
@@ -1361,15 +1412,15 @@ var ACC = {
   cTip: function(el){ C.tip = +el.getAttribute("data-id"); redibujarHoja(); },
   cPago: function(el){ C.pago = el.getAttribute("data-id"); redibujarHoja(); },
   cobrar: function(){
-    var c = cita(C.id); c.t0 = c.t; c.t = Math.max(0, C.base - C.desc); c.tip = C.tip; c.pago = C.pago; c.est = "hecha";
-    guardar(); cerrarHoja(); dibujar(); confeti(); toast("Cita cobrada ✓");
+    var c = cita(C.id); c.t0 = c.t; c.t = Math.max(0, C.base - C.desc); c.tip = C.tip; c.pago = C.pago; marcarEst(c, "hecha");
+    guardar(); cerrarHoja(); dibujar(); confeti(); toast("Realizada y pagada ✓");
   },
   fRep: function(el){ F.rep = +el.getAttribute("data-id"); redibujarHoja(); vincularCliente(); },
   fVeces: function(el){ F.veces = +el.getAttribute("data-id"); redibujarHoja(); vincularCliente(); },
   cancelarSerie: function(el){
     var c = cita(el.getAttribute("data-id")), clave = c.f + hhmm(c.i);
     var lista = E.citas.filter(function(x){ return x.g && x.g === c.g && x.est === "pend" && (x.f + hhmm(x.i)) >= clave; });
-    confirmar("Se cancelarán " + lista.length + " citas: esta y las siguientes de esta serie.", "Cancelar " + lista.length, function(){ lista.forEach(function(x){ x.est = "cancelada"; }); guardar(); cerrarHoja(); dibujar(); toast("Serie cancelada"); }, true);
+    confirmar("Se cancelarán " + lista.length + " citas: esta y las siguientes de esta serie.", "Cancelar " + lista.length, function(){ lista.forEach(function(x){ marcarEst(x, "cancelada"); }); guardar(); cerrarHoja(); dibujar(); toast("Serie cancelada"); }, true);
   },
   bloquear: function(){ var f = F.f, i = F.i, p = F.p; cerrarHoja(); hojaBloqueo(f, i, p); },
   bMotivo: function(el){ F.n = el.getAttribute("data-id"); var m = $("#bMot"); if (m) m.value = F.n; },
@@ -1378,9 +1429,9 @@ var ACC = {
   siguiente: function(el){ hojaCitaVer(el.getAttribute("data-id")); },
   marcarRec: function(el){ var c = cita(el.getAttribute("data-id")); if (c){ c.rec = true; guardar(); if (!el.getAttribute("data-keep")) el.textContent = "Recordar de nuevo por WhatsApp"; else el.textContent = "✓ Enviado"; } },
   faltaTel: function(el){ var c = cita(el.getAttribute("data-id")); var k = cli(c.c); cerrarHoja(); if (k) hojaCliente(k); else toast("Agrega el cliente primero."); },
-  estadoCita: function(el){ if (el.getAttribute("data-e") === "hecha"){ var idc = el.getAttribute("data-id"); cerrarHoja(); return hojaCobro(idc); } var c = cita(el.getAttribute("data-id")); c.est = el.getAttribute("data-e"); guardar(); cerrarHoja(); dibujar(); toast(c.est === "hecha" ? "Cita cobrada ✓" : c.est === "novino" ? "Marcada como no vino" : "Cita pendiente"); },
+  estadoCita: function(el){ if (el.getAttribute("data-e") === "hecha"){ var idc = el.getAttribute("data-id"); cerrarHoja(); return hojaCobro(idc); } var c = cita(el.getAttribute("data-id")); if (esSoloProf() && c.est === "hecha") return toast("Solo el dueño puede cambiar una cita realizada."); marcarEst(c, el.getAttribute("data-e")); guardar(); cerrarHoja(); dibujar(); toast(c.est === "novino" ? "Marcada: no asistió" : "Cita agendada de nuevo"); },
   editCita: function(el){ var c = cita(el.getAttribute("data-id")); cerrarHoja(); editarCita(c); },
-  cancelarCita: function(el){ var id = el.getAttribute("data-id"); confirmar("¿Cancelar esta cita? La hora queda libre.", "Cancelar cita", function(){ cita(id).est = "cancelada"; guardar(); cerrarHoja(); dibujar(); toast("Cita cancelada"); }, true); },
+  cancelarCita: function(el){ var id = el.getAttribute("data-id"); confirmar("¿Cancelar esta cita? La hora queda libre.", "Cancelar cita", function(){ marcarEst(cita(id), "cancelada"); guardar(); cerrarHoja(); dibujar(); toast("Cita cancelada"); }, true); },
   borrarCita: function(el){ var id = el.getAttribute("data-id"); confirmar("¿Borrar esta cita para siempre?", "Borrar", function(){ E.citas = E.citas.filter(function(c){ return c.id !== id; }); guardar(); cerrarHoja(); dibujar(); }, true); },
   cliTab: function(el){ UI.cliTab = el.getAttribute("data-id"); dibujar(); },
   nuevoCliente: function(){ if (limite("cli")) return; hojaCliente(null); },

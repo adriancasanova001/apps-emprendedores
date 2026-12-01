@@ -13,7 +13,6 @@ var TEMAKEY = "ord_cot_tema";
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cotizador">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
@@ -49,7 +48,7 @@ var TEMAKEY = "ord_cot_tema";
     --p2:hsl(from var(--primario) calc(h - 16) s calc(l + 14));
   }
 }
-@media (prefers-color-scheme:dark){
+@media not all{
   :root:not([data-tema="claro"]){
     --fondo:#061211; --tarjeta:#0e1f1e; --tarjeta2:#142a28; --texto:#e8f5f2; --suave:#9db7b3;
     --borde:#21403d; --campo:#091615;
@@ -268,7 +267,7 @@ label.mini.un{flex:0 0 96px;min-width:96px}
 :root{--primario:#0f766e;--grad:var(--primario);--brillo:none;--brillo-c:none;--grad-calido:#f59e0b}
 .btn.cal{color:#1b2430;box-shadow:none}
 .btn.pri,.seg button.sel{box-shadow:none}
-@media (prefers-color-scheme:dark){:root:not([data-tema="claro"]){--malla1:rgba(15,118,110,.14);--malla2:transparent;--malla3:transparent}}
+@media not all{:root:not([data-tema="claro"]){--malla1:rgba(15,118,110,.14);--malla2:transparent;--malla3:transparent}}
 :root[data-tema="oscuro"]{--malla1:rgba(15,118,110,.14);--malla2:transparent;--malla3:transparent}
 @media (prefers-color-scheme:light){
 :root:not([data-tema="oscuro"]){--fondo:#edf6f3;--tarjeta2:#f4faf8;--borde:#d4e6e0;--malla1:transparent;--malla2:transparent;--malla3:transparent}
@@ -288,7 +287,7 @@ label.mini.un{flex:0 0 96px;min-width:96px}
 :root[data-tema="claro"] .btn.wa{background:#25d366;color:#052e16;box-shadow:none}
 :root[data-tema="claro"] .pr,:root[data-tema="claro"] .stat b.av{background:none;color:#b45309;-webkit-text-fill-color:currentColor}
 :root[data-tema="claro"] .card{box-shadow:0 6px 20px -12px rgba(15,118,110,.30)}
-</style>
+:root{color-scheme:light}</style>
 </head>
 <body>
 <header class="top"><div class="wrap"><span class="marca" id="marca"></span><div class="seg" id="tabs"></div></div></header>

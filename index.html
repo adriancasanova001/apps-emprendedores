@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ordenaíto · Apps simples para ordenar tu negocio</title>
 <meta name="description" content="Calcula tu Precio, Agenda de Horas y Cotizador: apps simples para emprendedores de Chile. Funcionan sin internet, las pagas una vez y son tuyas. Prueba las demos.">
-<meta name="theme-color" content="#0f766e">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#edf6f3">
 <link rel="icon" type="image/svg+xml" href="icono.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -35,7 +36,7 @@
   --titulo:"Poppins",system-ui,"Segoe UI",Arial,sans-serif;
   --cuerpo:"Nunito",system-ui,"Segoe UI",Arial,sans-serif;
 }
-@media (prefers-color-scheme: dark){
+@media not all{
   :root{ --fondo:#0a1114; --tarjeta:#121c20; --texto:#e8f1f0; --suave:#9db0b3; --borde:#24343a;
     --verde-texto:#5eead4; --chip:#12302f; --vidrio:rgba(14,22,26,.72);
     --sombra:0 1px 2px rgba(0,0,0,.4),0 12px 32px -8px rgba(0,0,0,.6); --sombra-g:0 30px 80px -20px rgba(0,0,0,.8); }
@@ -70,7 +71,7 @@ img,svg{max-width:100%}
 .cabecera a.logo{display:block;line-height:0}
 .cabecera .logo svg{height:38px;width:auto;max-width:100%}
 .logo-oscuro{display:none}
-@media (prefers-color-scheme: dark){ .logo-claro{display:none} .logo-oscuro{display:block} }
+@media not all{ .logo-claro{display:none} .logo-oscuro{display:block} }
 .menu{display:none;gap:6px;align-items:center}
 .menu a:not(.btn){padding:10px 14px;border-radius:12px;color:var(--texto);text-decoration:none;font-weight:800;font-size:16px}
 .menu a:not(.btn):hover{background:var(--chip)}
@@ -125,7 +126,7 @@ section.bloque{padding:68px 0;position:relative}
 .cab.centro{margin-left:auto;margin-right:auto;text-align:center}
 .etiqueta{display:inline-flex;align-items:center;gap:7px;background:var(--chip);color:var(--verde-texto);font:800 13px/1 var(--cuerpo);padding:8px 13px;border-radius:99px;margin-bottom:14px;letter-spacing:.4px;text-transform:uppercase}
 .etiqueta.ambar{background:#fef3c7;color:#92400e}
-@media (prefers-color-scheme: dark){ .etiqueta.ambar{background:#3a2f0c;color:#fcd34d} }
+@media not all{ .etiqueta.ambar{background:#3a2f0c;color:#fcd34d} }
 .cab h2{font-size:clamp(30px,6.6vw,46px);font-weight:800}
 .cab p{color:var(--suave);font-size:18px;margin-top:12px}
 
@@ -175,7 +176,7 @@ section.bloque{padding:68px 0;position:relative}
 .plan .precio-g{font:800 50px/1.05 var(--titulo);letter-spacing:-.03em;margin:2px 0 2px}
 .plan .precio-g span{background:linear-gradient(transparent 66%,rgba(245,158,11,.55) 66%)}
 .plan .promo{display:inline-block;align-self:flex-start;background:#fef3c7;color:#92400e;font-weight:800;font-size:13px;line-height:1.3;padding:5px 12px;border-radius:12px;margin:12px 0 0}
-@media (prefers-color-scheme: dark){ .plan .promo{background:#3a2f0c;color:#fcd34d} }
+@media not all{ .plan .promo{background:#3a2f0c;color:#fcd34d} }
 .plan .unico{color:var(--suave);font-weight:700;font-size:15px;margin:2px 0 16px}
 .plan ul{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px;flex:1}
 .plan li{padding-left:30px;position:relative}
@@ -192,7 +193,7 @@ section.bloque{padding:68px 0;position:relative}
 .prox h3{font-size:21px;margin:10px 0 6px}
 .prox p{color:var(--suave);margin:0}
 .chip{display:inline-block;background:#fef3c7;color:#92400e;font:800 12px/1 var(--cuerpo);padding:6px 11px;border-radius:99px;letter-spacing:.4px}
-@media (prefers-color-scheme: dark){ .chip{background:#3a2f0c;color:#fcd34d} }
+@media not all{ .chip{background:#3a2f0c;color:#fcd34d} }
 
 
 .pasos{list-style:none;margin:0;padding:0;display:grid;gap:16px;counter-reset:p}
@@ -313,7 +314,7 @@ footer .sep{margin:0 8px}
 .pdfs{margin-top:76px}
 .pdf-fila{display:grid;gap:22px;margin-top:8px}
 .pdf-fila figure{margin:0;background:#e9f0ef;border-radius:26px;padding:18px 18px 14px;box-shadow:var(--sombra);border:1px solid var(--borde)}
-@media (prefers-color-scheme: dark){ .pdf-fila figure{background:#16262a} }
+@media not all{ .pdf-fila figure{background:#16262a} }
 .pdf-fila img{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 18px 40px -14px rgba(10,40,45,.55);background:#fff}
 .pdf-fila figcaption{text-align:center;font-weight:800;color:var(--suave);font-size:15px;margin-top:12px}
 .nota-pdf{text-align:center;color:var(--suave);font-size:14.5px;margin-top:16px}
@@ -327,7 +328,7 @@ footer .sep{margin:0 8px}
 @media (min-width:720px) and (max-width:979px){ .tarjetas-app{grid-template-columns:1fr} }
 
 
-@media (not (prefers-color-scheme: dark)){
+@media all{
   :root{--fondo:#edf6f3;--borde:#d4e6e0;--chip:#d6efe7;--grad:#0f766e;--sombra:0 1px 2px rgba(15,60,55,.05),0 10px 26px -16px rgba(15,118,110,.30);--sombra-g:0 18px 44px -22px rgba(15,118,110,.40);--vidrio:rgba(255,255,255,.80)}
   .btn.verde{background:#0f766e;box-shadow:none}
   .btn.acento{background:#f59e0b;color:#1b2430;box-shadow:none}
@@ -385,6 +386,9 @@ footer .sep{margin:0 8px}
   .flota{animation:none!important}
   .js .rev{opacity:1;transform:none;transition:none}
 }
+
+
+:root{color-scheme:light}
 </style>
 </head>
 <body>
@@ -455,8 +459,8 @@ footer .sep{margin:0 8px}
   <div class="escena" aria-hidden="false">
     <div class="flota f1"><span class="pt"><svg class="ic"><use href="#i-pct"/></svg></span><span>Calcula tu Precio<b>Ganas $385 c/u</b></span></div>
     <div class="flota f2"><span class="pt"><svg class="ic"><use href="#i-cal"/></svg></span><span>Agenda de Horas<b>5 citas hoy</b></span></div>
-    <div class="tel t1"><div class="pantalla"><picture><source media="(prefers-color-scheme: dark)" srcset="img/ca-ficha-osc.webp"><img src="img/ca-ficha.webp" alt="Pantalla de Calcula tu Precio con el ejemplo de galletas de avena: costo $515, precio $900 y ganancia $385" width="1170" height="2532" decoding="async" fetchpriority="high"></picture></div></div>
-    <div class="tel t2"><div class="pantalla"><picture><source media="(prefers-color-scheme: dark)" srcset="img/ag-dia-osc.webp"><img src="img/ag-dia.webp" alt="Pantalla de Agenda de Horas con las citas del día" width="1170" height="2532" decoding="async" fetchpriority="high"></picture></div></div>
+    <div class="tel t1"><div class="pantalla"><picture><img src="img/ca-ficha.webp" alt="Pantalla de Calcula tu Precio con el ejemplo de galletas de avena: costo $515, precio $900 y ganancia $385" width="1170" height="2532" decoding="async" fetchpriority="high"></picture></div></div>
+    <div class="tel t2"><div class="pantalla"><picture><img src="img/ag-dia.webp" alt="Pantalla de Agenda de Horas con las citas del día" width="1170" height="2532" decoding="async" fetchpriority="high"></picture></div></div>
   </div>
 </div></section>
 
@@ -473,7 +477,7 @@ footer .sep{margin:0 8px}
   <div class="cab centro"><span class="etiqueta">Nuestras apps</span><h2>Elige la que necesitas</h2><p>Cada app tiene su propia página: entra y mira cómo funciona, su video, su demo y su precio.</p></div>
   <div class="tarjetas-app">
     <a class="app-card rev" href="#calcula">
-      <div class="app-card-img"><div class="tel"><div class="pantalla"><picture data-t="Ficha" data-d="Costo, ganancia y margen real de cada producto."><source media="(prefers-color-scheme: dark)" srcset="img/ca-ficha-osc.webp"><img src="img/ca-ficha.webp" alt="Calcula tu Precio: ficha de producto" width="1170" height="2532" decoding="async" loading="lazy"></picture></div></div></div>
+      <div class="app-card-img"><div class="tel"><div class="pantalla"><picture data-t="Ficha" data-d="Costo, ganancia y margen real de cada producto."><img src="img/ca-ficha.webp" alt="Calcula tu Precio: ficha de producto" width="1170" height="2532" decoding="async" loading="lazy"></picture></div></div></div>
       <div class="app-card-txt">
         <span class="etiqueta"><svg class="ic"><use href="#i-calc"/></svg> Ya disponible</span>
         <h3>Calcula tu Precio</h3>
@@ -483,7 +487,7 @@ footer .sep{margin:0 8px}
       </div>
     </a>
     <a class="app-card rev" href="#agenda">
-      <div class="app-card-img"><div class="tel"><div class="pantalla"><picture data-t="Día" data-d="Citas, plata del día y la siguiente cita a la vista."><source media="(prefers-color-scheme: dark)" srcset="img/ag-dia-osc.webp"><img src="img/ag-dia.webp" alt="Agenda de Horas: citas del día" width="1170" height="2532" decoding="async" loading="lazy"></picture></div></div></div>
+      <div class="app-card-img"><div class="tel"><div class="pantalla"><picture data-t="Día" data-d="Citas, plata del día y la siguiente cita a la vista."><img src="img/ag-dia.webp" alt="Agenda de Horas: citas del día" width="1170" height="2532" decoding="async" loading="lazy"></picture></div></div></div>
       <div class="app-card-txt">
         <span class="etiqueta ambar"><svg class="ic"><use href="#i-play"/></svg> Nueva · Demo gratis</span>
         <h3>Agenda de Horas</h3>
@@ -493,7 +497,7 @@ footer .sep{margin:0 8px}
       </div>
     </a>
     <a class="app-card rev" href="#cotizador">
-      <div class="app-card-img"><div class="tel"><div class="pantalla"><picture data-t="Resumen" data-d="Cuánto cotizaste, cuánto te aceptaron y a quién darle seguimiento."><source media="(prefers-color-scheme: dark)" srcset="img/cot-lista-osc.webp"><img src="img/cot-lista.webp" alt="Cotizador: lista de cotizaciones y resumen" width="1170" height="2532" decoding="async" loading="lazy"></picture></div></div></div>
+      <div class="app-card-img"><div class="tel"><div class="pantalla"><picture data-t="Resumen" data-d="Cuánto cotizaste, cuánto te aceptaron y a quién darle seguimiento."><img src="img/cot-lista.webp" alt="Cotizador: lista de cotizaciones y resumen" width="1170" height="2532" decoding="async" loading="lazy"></picture></div></div></div>
       <div class="app-card-txt">
         <span class="etiqueta ambar"><svg class="ic"><use href="#i-play"/></svg> Nueva · Demo gratis</span>
         <h3>Cotizador</h3>
@@ -571,8 +575,8 @@ footer .sep{margin:0 8px}
     </div>
     <div class="carr rev" data-carr>
       <div class="tel"><div class="pantalla">
-        <picture class="on" data-t="Productos" data-d="Margen promedio y alertas a primera vista."><source media="(prefers-color-scheme: dark)" srcset="img/ca-lista-osc.webp"><img src="img/ca-lista.webp" alt="Lista de productos de Calcula tu Precio con margen promedio y alertas" width="1170" height="2532" decoding="async"></picture>
-        <picture data-t="Ficha" data-d="Costo, ganancia y margen real de cada producto."><source media="(prefers-color-scheme: dark)" srcset="img/ca-ficha-osc.webp"><img src="img/ca-ficha.webp" alt="Ficha de producto: galletas de avena con costo, ganancia y margen real" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+        <picture class="on" data-t="Productos" data-d="Margen promedio y alertas a primera vista."><img src="img/ca-lista.webp" alt="Lista de productos de Calcula tu Precio con margen promedio y alertas" width="1170" height="2532" decoding="async"></picture>
+        <picture data-t="Ficha" data-d="Costo, ganancia y margen real de cada producto."><img src="img/ca-ficha.webp" alt="Ficha de producto: galletas de avena con costo, ganancia y margen real" width="1170" height="2532" decoding="async" loading="lazy"></picture>
       </div></div>
       <div class="pie"><b>Tus productos, claros</b><span>Margen promedio y alertas a primera vista.</span></div>
       <div class="puntos"></div>
@@ -651,10 +655,10 @@ footer .sep{margin:0 8px}
   <div class="app inv">
     <div class="carr rev" data-carr>
       <div class="tel"><div class="pantalla">
-        <picture class="on" data-t="Día" data-d="Citas, plata del día y la siguiente cita a la vista."><source media="(prefers-color-scheme: dark)" srcset="img/ag-dia-osc.webp"><img src="img/ag-dia.webp" alt="Agenda de Horas: las citas del día con el resumen de plata esperada y cobrada" width="1170" height="2532" decoding="async"></picture>
-        <picture data-t="Horas libres" data-d="Arma tus horas disponibles y compártelas por WhatsApp."><source media="(prefers-color-scheme: dark)" srcset="img/ag-libres-osc.webp"><img src="img/ag-libres.webp" alt="Agenda de Horas: horas libres para compartir por WhatsApp" width="1170" height="2532" decoding="async" loading="lazy"></picture>
-        <picture data-t="Cita" data-d="Recuerda por WhatsApp, edita, mueve o cancela con un toque."><source media="(prefers-color-scheme: dark)" srcset="img/ag-cita-osc.webp"><img src="img/ag-cita.webp" alt="Agenda de Horas: detalle de una cita con recordatorio por WhatsApp" width="1170" height="2532" decoding="async" loading="lazy"></picture>
-        <picture data-t="Clientes" data-d="Tu lista de clientes con su historial."><source media="(prefers-color-scheme: dark)" srcset="img/ag-clientes-osc.webp"><img src="img/ag-clientes.webp" alt="Agenda de Horas: lista de clientes" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+        <picture class="on" data-t="Día" data-d="Citas, plata del día y la siguiente cita a la vista."><img src="img/ag-dia.webp" alt="Agenda de Horas: las citas del día con el resumen de plata esperada y cobrada" width="1170" height="2532" decoding="async"></picture>
+        <picture data-t="Horas libres" data-d="Arma tus horas disponibles y compártelas por WhatsApp."><img src="img/ag-libres.webp" alt="Agenda de Horas: horas libres para compartir por WhatsApp" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+        <picture data-t="Cita" data-d="Recuerda por WhatsApp, edita, mueve o cancela con un toque."><img src="img/ag-cita.webp" alt="Agenda de Horas: detalle de una cita con recordatorio por WhatsApp" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+        <picture data-t="Clientes" data-d="Tu lista de clientes con su historial."><img src="img/ag-clientes.webp" alt="Agenda de Horas: lista de clientes" width="1170" height="2532" decoding="async" loading="lazy"></picture>
       </div></div>
       <div class="pie"><b>Tu día, ordenaíto</b><span>Citas, plata del día y la siguiente cita a la vista.</span></div>
       <div class="puntos"></div>
@@ -762,10 +766,10 @@ footer .sep{margin:0 8px}
   <div class="app inv">
     <div class="carr rev" data-carr>
       <div class="tel"><div class="pantalla">
-        <picture class="on" data-t="Resumen" data-d="Cuánto cotizaste, cuánto te aceptaron y a quién darle seguimiento."><source media="(prefers-color-scheme: dark)" srcset="img/cot-lista-osc.webp"><img src="img/cot-lista.webp" alt="Cotizador: resumen de cotizaciones, aceptadas y monto cotizado" width="1170" height="2532" decoding="async"></picture>
-        <picture data-t="Ítems" data-d="Cantidad, precio y costo de cada ítem. Tu margen, al tiro."><source media="(prefers-color-scheme: dark)" srcset="img/cot-items-osc.webp"><img src="img/cot-items.webp" alt="Cotizador: ítems con cantidad, precio y costo" width="1170" height="2532" decoding="async" loading="lazy"></picture>
-        <picture data-t="Enviar" data-d="WhatsApp, PDF o copiar texto, en un toque."><source media="(prefers-color-scheme: dark)" srcset="img/cot-enviar-osc.webp"><img src="img/cot-enviar.webp" alt="Cotizador: enviar por WhatsApp, compartir PDF o copiar texto" width="1170" height="2532" decoding="async" loading="lazy"></picture>
-        <picture data-t="Clientes" data-d="Tus clientes guardados, listos para la próxima cotización."><source media="(prefers-color-scheme: dark)" srcset="img/cot-clientes-osc.webp"><img src="img/cot-clientes.webp" alt="Cotizador: lista de clientes guardados" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+        <picture class="on" data-t="Resumen" data-d="Cuánto cotizaste, cuánto te aceptaron y a quién darle seguimiento."><img src="img/cot-lista.webp" alt="Cotizador: resumen de cotizaciones, aceptadas y monto cotizado" width="1170" height="2532" decoding="async"></picture>
+        <picture data-t="Ítems" data-d="Cantidad, precio y costo de cada ítem. Tu margen, al tiro."><img src="img/cot-items.webp" alt="Cotizador: ítems con cantidad, precio y costo" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+        <picture data-t="Enviar" data-d="WhatsApp, PDF o copiar texto, en un toque."><img src="img/cot-enviar.webp" alt="Cotizador: enviar por WhatsApp, compartir PDF o copiar texto" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+        <picture data-t="Clientes" data-d="Tus clientes guardados, listos para la próxima cotización."><img src="img/cot-clientes.webp" alt="Cotizador: lista de clientes guardados" width="1170" height="2532" decoding="async" loading="lazy"></picture>
       </div></div>
       <div class="pie"><b>Tus cotizaciones, al día</b><span>Cuánto cotizaste, cuánto te aceptaron y a quién darle seguimiento.</span></div>
       <div class="puntos"></div>
@@ -842,11 +846,11 @@ footer .sep{margin:0 8px}
     <div class="app">
       <div class="carr rev" data-carr>
         <div class="tel"><div class="pantalla">
-          <picture class="on" data-t="Le llega el link" data-d="Un mensaje por WhatsApp con su cotización."><source media="(prefers-color-scheme: dark)" srcset="img/lin-chat-osc.webp"><img src="img/lin-chat.webp" alt="El cliente recibe por WhatsApp el link de la cotización" width="1170" height="2532" decoding="async"></picture>
-          <picture data-t="La ve con tu marca" data-d="Tu logo, tus colores y el PDF, en su celular."><source media="(prefers-color-scheme: dark)" srcset="img/cli-cotizacion-osc.webp"><img src="img/cli-cotizacion.webp" alt="El cliente ve la cotización con la marca del negocio y puede descargar el PDF" width="1170" height="2532" decoding="async" loading="lazy"></picture>
-          <picture data-t="Responde en línea" data-d="Acepta, rechaza o pide cambios con un comentario."><source media="(prefers-color-scheme: dark)" srcset="img/cli-responder-osc.webp"><img src="img/cli-responder.webp" alt="El cliente acepta, rechaza o pide cambios con un comentario" width="1170" height="2532" decoding="async" loading="lazy"></picture>
-          <picture data-t="Te avisa" data-d="Con un toque te avisa por WhatsApp."><source media="(prefers-color-scheme: dark)" srcset="img/cli-listo-osc.webp"><img src="img/cli-listo.webp" alt="Al responder, el cliente avisa al negocio por WhatsApp" width="1170" height="2532" decoding="async" loading="lazy"></picture>
-          <picture data-t="Lo ves en tu app" data-d="Sus respuestas llegan a tus novedades."><source media="(prefers-color-scheme: dark)" srcset="img/lin-aviso-osc.webp"><img src="img/lin-aviso.webp" alt="El dueño ve la respuesta en las novedades de su app" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+          <picture class="on" data-t="Le llega el link" data-d="Un mensaje por WhatsApp con su cotización."><img src="img/lin-chat.webp" alt="El cliente recibe por WhatsApp el link de la cotización" width="1170" height="2532" decoding="async"></picture>
+          <picture data-t="La ve con tu marca" data-d="Tu logo, tus colores y el PDF, en su celular."><img src="img/cli-cotizacion.webp" alt="El cliente ve la cotización con la marca del negocio y puede descargar el PDF" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+          <picture data-t="Responde en línea" data-d="Acepta, rechaza o pide cambios con un comentario."><img src="img/cli-responder.webp" alt="El cliente acepta, rechaza o pide cambios con un comentario" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+          <picture data-t="Te avisa" data-d="Con un toque te avisa por WhatsApp."><img src="img/cli-listo.webp" alt="Al responder, el cliente avisa al negocio por WhatsApp" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+          <picture data-t="Lo ves en tu app" data-d="Sus respuestas llegan a tus novedades."><img src="img/lin-aviso.webp" alt="El dueño ve la respuesta en las novedades de su app" width="1170" height="2532" decoding="async" loading="lazy"></picture>
         </div></div>
         <div class="pie"><b>Le llega el link</b><span>Un mensaje por WhatsApp con su cotización.</span></div>
         <div class="puntos"></div>
