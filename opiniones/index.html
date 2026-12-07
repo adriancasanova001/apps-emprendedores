@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comentarios de clientes · Ordenaíto</title>
+<meta name="description" content="Lo que dicen las personas que ya usan las apps de Ordenaíto.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#edf6f3">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://panel.ordenaito.cl http://localhost:8787 http://127.0.0.1:8787; base-uri 'none'; form-action 'none'">
+<link rel="icon" type="image/svg+xml" href="../icono.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root{
+  --verde:#0f766e; --verde-osc:#0b4f4a; --acento:#f59e0b; --fondo:#edf6f3; --tarjeta:#ffffff; --texto:#1b2430; --suave:#5d6b7a;
+  --borde:#d4e6e0; --suave-fondo:#d6efe7; --mal:#b42318; --mal-fondo:#fdecea; --ok:#15803d; --ok-fondo:#e7f6ec;
+  --sombra:0 1px 2px rgba(15,60,55,.05),0 10px 26px -16px rgba(15,118,110,.30);
+  --letra:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--texto);font:400 17px/1.55 var(--letra)}
+h1,h2{margin:0;line-height:1.15;font-weight:800}
+p{margin:0 0 12px}
+a{color:var(--verde)}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.cabecera{padding:14px 0}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--verde);font-weight:800;font-size:22px;min-height:44px}
+.logo img{width:40px;height:40px}
+.portada{background:linear-gradient(180deg,#d9eee7 0%,var(--fondo) 100%);padding:22px 0 26px;color:#0b3b36}
+.portada h1{font-size:clamp(26px,7vw,38px)}
+.portada p{margin:10px 0 0;color:#2f5a54}
+.tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;padding:18px 16px;box-shadow:var(--sombra);margin:18px 0}
+label.l{display:block;font-weight:800;margin:16px 0 6px}
+.pista{display:block;font-weight:400;color:var(--suave);font-size:15px;margin-top:2px}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1.5px solid var(--borde);border-radius:14px;padding:12px 14px;min-height:48px}
+textarea{min-height:140px;resize:vertical}
+input[type=text]:focus,textarea:focus{border-color:var(--verde);outline:none;box-shadow:0 0 0 3px rgba(15,118,110,.18)}
+.contador{display:block;text-align:right;color:var(--suave);font-size:14px;margin-top:4px}
+.estrellas{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.estrellas button.e{width:48px;height:48px;border:0;background:transparent;font-size:34px;line-height:1;color:#c9d6d2;cursor:pointer;border-radius:12px;padding:0}
+.estrellas button.e.on{color:#f59e0b}
+.estrellas button.quitar{min-height:44px;border:0;background:transparent;color:var(--suave);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;padding:0 8px}
+.casilla{display:flex;gap:12px;align-items:flex-start;margin:18px 0 6px;font-weight:700;cursor:pointer}
+.casilla input{flex:none;width:26px;height:26px;margin:1px 0 0;accent-color:var(--verde)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 22px;border-radius:14px;border:2px solid transparent;font:800 17px/1.2 var(--letra);text-decoration:none;text-align:center;cursor:pointer;width:100%;margin-top:14px}
+.btn.verde{background:var(--verde);color:#fff}
+.btn.linea{border-color:var(--verde);color:var(--verde);background:#fff}
+.btn:disabled{opacity:.6;cursor:default}
+.aviso-priv{font-size:15px;color:var(--suave);margin:14px 0 0}
+.error{background:var(--mal-fondo);color:var(--mal);border-radius:14px;padding:12px 14px;font-weight:700;margin:14px 0 0}
+.listo{text-align:center}
+.listo .grande{font-size:46px;line-height:1;margin-bottom:6px}
+.opis{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.opi{background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;padding:16px;box-shadow:var(--sombra);margin:0}
+.opi .est{color:#f59e0b;letter-spacing:2px;font-size:18px;margin-bottom:6px}
+.opi .txt{margin:0 0 10px;white-space:pre-line;overflow-wrap:anywhere}
+.opi .quien{font-weight:800;overflow-wrap:anywhere}
+.opi .det{color:var(--suave);font-size:15px;overflow-wrap:anywhere}
+.secc{padding:8px 0 30px}
+.secc h2{font-size:clamp(22px,6vw,30px);margin:10px 0 14px}
+.vacio{color:var(--suave)}
+footer{padding:26px 0 34px;text-align:center;color:var(--suave);font-size:15px}
+footer a{font-weight:700;display:inline-block;min-height:44px;line-height:44px}
+footer .sep{margin:0 8px}
+@media (min-width:720px){ .opis{grid-template-columns:1fr 1fr} .btn{width:auto} }
+</style>
+</head>
+<body>
+<header class="cabecera"><div class="wrap">
+  <a class="logo" href="../" aria-label="Ordenaíto, inicio"><img src="../icono.svg" alt="" width="40" height="40">Ordenaíto</a>
+</div></header>
+<main>
+<section class="portada"><div class="wrap">
+  <h1 id="titulo">Comentarios de clientes</h1>
+  <p id="bajada">Lo que dicen las personas que ya usan nuestras apps.</p>
+</div></section>
+<div class="wrap">
+  <section id="caja" class="tarjeta" hidden aria-live="polite">
+    <p id="cargando">Revisando tu link…</p>
+    <div id="malLink" hidden>
+      <p class="error" id="malTxt"></p>
+      <a class="btn linea" href="#" data-wa="Hola, quiero dejar un comentario pero mi link no funciona.">Escribirnos por WhatsApp</a>
+    </div>
+    <form id="form" hidden novalidate>
+      <label class="l" id="lEst">¿Cuántas estrellas le das? <span class="pista">Opcional</span></label>
+      <div class="estrellas" role="group" aria-labelledby="lEst" id="estrellas">
+        <button type="button" class="e" data-n="1" aria-label="1 estrella" aria-pressed="false">★</button>
+        <button type="button" class="e" data-n="2" aria-label="2 estrellas" aria-pressed="false">★</button>
+        <button type="button" class="e" data-n="3" aria-label="3 estrellas" aria-pressed="false">★</button>
+        <button type="button" class="e" data-n="4" aria-label="4 estrellas" aria-pressed="false">★</button>
+        <button type="button" class="e" data-n="5" aria-label="5 estrellas" aria-pressed="false">★</button>
+        <button type="button" class="quitar" id="sinEst" hidden>Sin estrellas</button>
+      </div>
+      <label class="l" for="texto">Tu comentario <span class="pista">¿Qué te ha servido? ¿Qué le dirías a otra persona que emprende?</span></label>
+      <textarea id="texto" maxlength="600" required placeholder="Ej: Ahora sé cuánto gano con cada producto…"></textarea>
+      <span class="contador" id="cont">0 / 600</span>
+      <label class="l" for="nombre">Nombre que quieres que aparezca <span class="pista">Puede ser tu nombre, solo tu nombre de pila o el de tu negocio.</span></label>
+      <input type="text" id="nombre" maxlength="40" autocomplete="off" required placeholder="Ej: Carla P.">
+      <label class="l" for="rubro">Rubro o negocio <span class="pista">Opcional</span></label>
+      <input type="text" id="rubro" maxlength="60" autocomplete="off" placeholder="Ej: Pastelería en Maipú">
+      <label class="casilla"><input type="checkbox" id="autoriza" required><span>Autorizo a Ordenaíto a publicar este comentario en ordenaito.cl, junto con las estrellas, el nombre y el rubro que escribí.</span></label>
+      <p class="aviso-priv">No te pedimos teléfono ni correo. Guardamos tu comentario junto a tu compra para saber de quién es, y solo publicamos lo que escribiste aquí, después de revisarlo. Si quieres que lo saquemos, escríbenos por WhatsApp. Más detalles en la <a href="../privacidad/">política de privacidad</a>.</p>
+      <p class="error" id="errForm" role="alert" hidden></p>
+      <button type="submit" class="btn verde" id="enviar">Enviar comentario</button>
+    </form>
+    <div id="gracias" class="listo" hidden>
+      <div class="grande" aria-hidden="true">🙌</div>
+      <h2>¡Gracias por tu comentario!</h2>
+      <p style="margin-top:10px">Lo revisamos y lo publicamos pronto. Nos ayuda mucho a que más emprendedores nos conozcan.</p>
+      <a class="btn linea" href="../">Ir a ordenaito.cl</a>
+    </div>
+  </section>
+  <section class="secc" id="secLista" hidden>
+    <h2 id="tLista">Lo que dicen nuestros clientes</h2>
+    <ul class="opis" id="lista"></ul>
+  </section>
+  <p class="vacio secc" id="sinNada" hidden>Muy pronto vas a ver aquí lo que opinan quienes ya usan nuestras apps.</p>
+</div>
+</main>
+<footer><div class="wrap">
+  <a href="../">Inicio</a><span class="sep" aria-hidden="true">·</span><a href="../ayuda/">Ayuda</a><span class="sep" aria-hidden="true">·</span><a href="../privacidad/">Privacidad</a><span class="sep" aria-hidden="true">·</span><a href="#" data-wa="Hola, quiero saber más sobre Ordenaíto.">WhatsApp</a>
+  <p style="margin:10px 0 0">© 2026 Ordenaíto · Hecha en Chile, para emprendedores de verdad.</p>
+</div></footer>
+<script>
+(function () {
+  "use strict";
+  var WHATSAPP = "56937476833";
+  document.querySelectorAll("[data-wa]").forEach(function (a) {
+    a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(a.getAttribute("data-wa"));
+    a.target = "_blank"; a.rel = "noopener noreferrer";
+  });
+  var API = "https://panel.ordenaito.cl";
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    var mApi = /[?&]api=(http:\/\/(?:localhost|127\.0\.0\.1):\d{2,5})(?:&|$)/.exec(location.search);
+    if (mApi) API = mApi[1];
+  }
+  var APPS = { CALC: "Calcula tu Precio", AGENDA: "Agenda de Horas", AGENDAPRO: "Agenda Pro", COTIZADOR: "Cotizador", COTIZADORPRO: "Cotizador Pro", CATALOGO: "Catálogo con Carrito", NEGOCIO: "Mi Negocio al Día" };
+  var $ = function (id) { return document.getElementById(id); };
+  function pedir(ruta, op) {
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : null;
+    op = Object.assign({ credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" }, op || {});
+    if (ctl) op.signal = ctl.signal;
+    return fetch(API + ruta, op).then(function (r) {
+      if (t) clearTimeout(t);
+      return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j || {} }; });
+    }, function () { if (t) clearTimeout(t); return { ok: false, status: 0, j: {} }; });
+  }
+  function postJson(ruta, cuerpo) { return pedir(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }); }
+  var K = "ord_op_t", token = null;
+  var mT = /(?:^#|&)t=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash || "");
+  if (mT) {
+    token = mT[1];
+    try { sessionStorage.setItem(K, token); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  } else {
+    try { var g = sessionStorage.getItem(K); if (g && /^[A-Za-z0-9_-]{43}$/.test(g)) token = g; } catch (e) {}
+  }
+  function olvidarToken() { token = null; try { sessionStorage.removeItem(K); } catch (e) {} }
+  function mesBonito(m) {
+    var x = /^(\d{4})-(\d{2})$/.exec(m || ""); if (!x) return "";
+    try { return new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(+x[1], +x[2] - 1, 15))); } catch (e) { return x[2] + "-" + x[1]; }
+  }
+  function el(tag, clase, texto) { var e = document.createElement(tag); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; }
+  function pintarLista(ops) {
+    var ul = $("lista"); ul.textContent = "";
+    ops.forEach(function (o) {
+      if (!o || typeof o.texto !== "string" || typeof o.nombre !== "string") return;
+      var li = el("li", "opi");
+      var n = Math.max(0, Math.min(5, o.estrellas | 0));
+      if (n) { var s = el("div", "est", "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n)); s.setAttribute("role", "img"); s.setAttribute("aria-label", n + " de 5 estrellas"); li.appendChild(s); }
+      li.appendChild(el("p", "txt", "“" + o.texto + "”"));
+      li.appendChild(el("div", "quien", o.nombre + (o.rubro ? " · " + o.rubro : "")));
+      var det = [APPS[o.app] || "", mesBonito(o.mes)].filter(Boolean).join(" · ");
+      if (det) li.appendChild(el("div", "det", det));
+      ul.appendChild(li);
+    });
+    return ul.children.length;
+  }
+  function cargarLista() {
+    return pedir("/api/opiniones/publico/lista").then(function (r) {
+      var n = r.ok && Array.isArray(r.j.opiniones) ? pintarLista(r.j.opiniones.slice(0, 30)) : 0;
+      $("secLista").hidden = !n;
+      return n;
+    });
+  }
+  var estrellas = 0;
+  function pintarEstrellas() {
+    document.querySelectorAll("#estrellas button.e").forEach(function (b) {
+      var on = +b.getAttribute("data-n") <= estrellas;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(+b.getAttribute("data-n") === estrellas));
+    });
+    $("sinEst").hidden = !estrellas;
+  }
+  $("estrellas").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    estrellas = b.id === "sinEst" ? 0 : +b.getAttribute("data-n");
+    pintarEstrellas();
+  });
+  $("texto").addEventListener("input", function () { $("cont").textContent = this.value.length + " / 600"; });
+  function errorForm(t) { var e = $("errForm"); e.textContent = t; e.hidden = !t; if (t) e.scrollIntoView({ block: "center" }); }
+  function malLink(t) { $("form").hidden = true; $("cargando").hidden = true; $("malTxt").textContent = t; $("malLink").hidden = false; }
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var texto = $("texto").value.trim(), nombre = $("nombre").value.trim(), rubro = $("rubro").value.trim();
+    if (texto.length < 10) { errorForm("Escribe tu comentario (al menos 10 letras)."); $("texto").focus(); return; }
+    if (nombre.length < 2) { errorForm("Escribe el nombre que quieres que aparezca."); $("nombre").focus(); return; }
+    if (!$("autoriza").checked) { errorForm("Para enviarlo, marca la casilla que nos autoriza a publicarlo."); $("autoriza").focus(); return; }
+    errorForm("");
+    var b = $("enviar"); b.disabled = true; b.textContent = "Enviando…";
+    postJson("/api/opiniones/publico/enviar", { token: token, texto: texto, nombre: nombre, rubro: rubro, estrellas: estrellas || null, autoriza: true }).then(function (r) {
+      b.disabled = false; b.textContent = "Enviar comentario";
+      if (r.ok) { olvidarToken(); $("form").hidden = true; $("gracias").hidden = false; $("caja").scrollIntoView({ block: "start" }); return; }
+      if (r.status === 410 || r.j.error === "link_invalido") { olvidarToken(); malLink(r.j.mensaje || "Este link ya no sirve."); return; }
+      errorForm(r.j.mensaje || (r.status ? "No pudimos guardar tu comentario. Inténtalo de nuevo." : "No hay conexión. Revisa tu internet e inténtalo de nuevo (lo que escribiste sigue aquí)."));
+    });
+  });
+  if (token) {
+    $("caja").hidden = false;
+    $("titulo").textContent = "Cuéntanos cómo te ha ido";
+    $("bajada").textContent = "Tu opinión ayuda a otras personas que emprenden. Toma 1 minuto.";
+    postJson("/api/opiniones/publico/ver", { token: token }).then(function (r) {
+      $("cargando").hidden = true;
+      if (r.ok) {
+        if (r.j.appNombre || APPS[r.j.app]) $("bajada").textContent = "¿Qué te ha parecido " + (r.j.appNombre || APPS[r.j.app]) + "? Tu opinión ayuda a otras personas que emprenden. Toma 1 minuto.";
+        $("form").hidden = false;
+        return;
+      }
+      if (!r.status) { $("form").hidden = false; return; }
+      if (r.status === 410 || r.status === 400) olvidarToken();
+      malLink(r.j.mensaje || "Este link no es válido. Escríbenos por WhatsApp.");
+    });
+    cargarLista();
+  } else {
+    cargarLista().then(function (n) { $("sinNada").hidden = !!n; });
+  }
+})();
+</script>
+</body>
+</html>
