@@ -215,6 +215,8 @@ var Activacion = (function(){
 var APP_ID = "CATALOGO";
 var APP_NOMBRE = "Catálogo con Carrito";
 var WHATSAPP_VENDEDOR = "56937476833";
+var FIRMA_PUB = {"A":{"x":"JxCouEwD9sOX5-fhqukLKNFkhuiosbTKgUbS0ExkImI","y":"wLyyIIhz57wonCezRTIPfvpk62fe2MsFSsl-iqJiAfE"}};
+var LEGADO_V1 = null;
 var ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function _k(){
   var p = [
@@ -260,6 +262,81 @@ function codigoActivacion(codigoCelular, appId){
   return out;
 }
 function conGuion(s){ s = normCodigo(s); var m = Math.ceil(s.length / 2); return s.slice(0, m) + "-" + s.slice(m); }
+var B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+var LARGO_V2 = 108;
+function cripto(){ try { return (typeof crypto !== "undefined" && crypto && crypto.subtle) ? crypto : null; } catch(e){ return null; } }
+function bytesAscii(s){ var b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; }
+function b32aBytes(s){
+  var out = [], buf = 0, bits = 0;
+  for (var i = 0; i < s.length; i++){
+    var v = B32.indexOf(s.charAt(i));
+    if (v < 0) return null;
+    buf = (buf << 5) | v; bits += 5;
+    if (bits >= 8){ bits -= 8; out.push((buf >>> bits) & 255); }
+    buf &= (1 << bits) - 1;
+  }
+  return buf === 0 ? new Uint8Array(out) : null;
+}
+function hexABytes(h){ var b = new Uint8Array(h.length >> 1); for (var i = 0; i < b.length; i++) b[i] = parseInt(h.substr(i * 2, 2), 16); return b; }
+function bytesAHex(buf){ var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16); return s; }
+function celularValido(s){
+  s = normCodigo(s);
+  if (s.length !== 8) return false;
+  for (var i = 0; i < 8; i++) if (ALFABETO.indexOf(s.charAt(i)) < 0) return false;
+  return true;
+}
+function esV1(s){
+  s = normCodigo(s);
+  if (s.length !== 10) return false;
+  for (var i = 0; i < 10; i++) if (ALFABETO.indexOf(s.charAt(i)) < 0) return false;
+  return true;
+}
+function esV2(s){ s = normCodigo(s); return s.length === LARGO_V2 && s.slice(0, 4) === "ORD2" && /^[A-Z]$/.test(s.charAt(4)) && /^[A-Z2-7]+$/.test(s.slice(5)); }
+var cacheLlaves = {};
+function llavePublica(pubs, kid){
+  var c = cripto(), j = pubs && Object.prototype.hasOwnProperty.call(pubs, kid) ? pubs[kid] : null;
+  if (!c || !j || typeof j.x !== "string" || typeof j.y !== "string") return Promise.resolve(null);
+  var ck = kid + "|" + j.x + "|" + j.y;
+  if (!cacheLlaves[ck]) cacheLlaves[ck] = c.subtle.importKey("jwk", {kty: "EC", crv: "P-256", x: j.x, y: j.y, ext: true},
+    {name: "ECDSA", namedCurve: "P-256"}, false, ["verify"]).then(null, function(){ return null; });
+  return cacheLlaves[ck];
+}
+function verificarV2(token, cel, appId, pubs){
+  try {
+    var t = normCodigo(token), c = cripto();
+    if (!c || !esV2(t) || !celularValido(cel)) return Promise.resolve(false);
+    var firma = b32aBytes(t.slice(5));
+    if (!firma || firma.length !== 64) return Promise.resolve(false);
+    return llavePublica(pubs, t.charAt(4)).then(function(k){
+      if (!k) return false;
+      return c.subtle.verify({name: "ECDSA", hash: "SHA-256"}, k, firma, bytesAscii("ORD2|" + normCodigo(appId) + "|" + normCodigo(cel)));
+    }).then(function(ok){ return ok === true; }, function(){ return false; });
+  } catch(e){ return Promise.resolve(false); }
+}
+function huellaLegado(act, cel, appId, leg){
+  var c = cripto();
+  if (!c || !leg) return Promise.resolve("");
+  try {
+    var pass = bytesAscii("ORD1|" + normCodigo(appId) + "|" + normCodigo(cel) + "|" + normCodigo(act));
+    return c.subtle.importKey("raw", pass, {name: "PBKDF2"}, false, ["deriveBits"]).then(function(k){
+      return c.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: hexABytes(leg.s), iterations: leg.i}, k, 80);
+    }).then(bytesAHex, function(){ return ""; });
+  } catch(e){ return Promise.resolve(""); }
+}
+function enLegado(act, cel, appId, leg){
+  if (!leg || !leg.h || !leg.h.length || !esV1(act) || !celularValido(cel)) return Promise.resolve(false);
+  return huellaLegado(act, cel, appId, leg).then(function(h){ return !!h && leg.h.indexOf(h) >= 0; }, function(){ return false; });
+}
+function candidatos(texto){
+  var v2 = [], fuertes = [], debiles = [];
+  var toks = String(texto == null ? "" : texto).match(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*/g) || [];
+  for (var i = 0; i < toks.length; i++){
+    var t = toks[i], n = normCodigo(t);
+    if (esV2(n)){ if (v2.indexOf(n) < 0) v2.push(n); continue; }
+    if (esV1(n)){ var l = /[0-9-]/.test(t) ? fuertes : debiles; if (l.indexOf(n) < 0) l.push(n); }
+  }
+  return v2.concat(fuertes, debiles);
+}
 var K_CEL = "_q7x_c", K_ACT = "_q7x_a_" + APP_ID, K_SUSP = "_q7x_s_" + APP_ID;
 var IDB_NOMBRE = "_q7x_db", IDB_TIENDA = "kv";
 function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
@@ -301,12 +378,6 @@ function idbEscribir(k, v){
   });
 }
 function guardarAmbos(k, v){ lsSet(k, v); idbEscribir(k, v); }
-function celularValido(s){
-  s = normCodigo(s);
-  if (s.length !== 8) return false;
-  for (var i = 0; i < 8; i++) if (ALFABETO.indexOf(s.charAt(i)) < 0) return false;
-  return true;
-}
 function generarCodigoCelular(){
   var out = "";
   while (out.length < 8){
@@ -320,23 +391,27 @@ function generarCodigoCelular(){
   return out;
 }
 function activacionValida(act, cel){
-  var a = normCodigo(act);
-  return a.length === 10 && celularValido(cel) && a === codigoActivacion(cel, APP_ID);
+  try {
+    var a = normCodigo(act);
+    if (!celularValido(cel)) return Promise.resolve(false);
+    if (esV2(a)) return FIRMA_PUB ? verificarV2(a, cel, APP_ID, FIRMA_PUB) : Promise.resolve(false);
+    if (!esV1(a)) return Promise.resolve(false);
+    if (LEGADO_V1) return enLegado(a, cel, APP_ID, LEGADO_V1);
+    return Promise.resolve(a === codigoActivacion(cel, APP_ID));
+  } catch(e){ return Promise.resolve(false); }
 }
+function primeroValido(lista, cel){
+  var i = 0;
+  function sig(){
+    if (i >= lista.length) return Promise.resolve("");
+    var c = lista[i++];
+    return activacionValida(c, cel).then(function(ok){ return ok ? normCodigo(c) : sig(); });
+  }
+  return sig();
+}
+function formato(c){ c = normCodigo(c); return c.length === 10 ? conGuion(c) : c; }
 function huellaBloqueo(codigoCelular, appId){
   return cyrb53(normCodigo(codigoCelular) + "|" + normCodigo(appId) + "|bloqueo", 7).toString(36);
-}
-function extraerCodigo(texto){
-  var toks = String(texto == null ? "" : texto).match(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*/g) || [], cand = [];
-  toks.forEach(function(t){
-    var n = normCodigo(t);
-    if (n.length !== 10) return;
-    for (var i = 0; i < 10; i++) if (ALFABETO.indexOf(n.charAt(i)) < 0) return;
-    cand.push({n: n, marca: /[0-9-]/.test(t)});
-  });
-  for (var k = 0; k < cand.length; k++) if (activacionValida(cand[k].n, celular)) return cand[k].n;
-  for (var m = 0; m < cand.length; m++) if (cand[m].marca) return cand[m].n;
-  return cand.length ? cand[0].n : "";
 }
 var celular = "", activada = false, almacenOk = true, alActivar = null, yaArranco = false;
 var suspMarca = false, suspMostrada = false, bloqueoVerificado = false;
@@ -400,21 +475,35 @@ function iniciar(cb){
       [lsGet(K_CEL), celIdb].forEach(function(c){ if (celularValido(c) && cels.indexOf(normCodigo(c)) < 0) cels.push(normCodigo(c)); });
       [lsGet(K_ACT), actIdb].forEach(function(a){ if (a) acts.push(a); });
       activada = false;
-      for (var i = 0; i < cels.length && !activada; i++){
-        for (var j = 0; j < acts.length && !activada; j++){
-          if (activacionValida(acts[j], cels[i])){ celular = cels[i]; activada = true; guardarAmbos(K_ACT, normCodigo(acts[j])); }
+      var pares = [], k = 0, listo = false;
+      cels.forEach(function(c){ acts.forEach(function(a){ pares.push([c, a]); }); });
+      function probar(){
+        if (k >= pares.length) return seguir(false);
+        var par = pares[k++];
+        activacionValida(par[1], par[0]).then(function(ok){
+          if (!ok) return probar();
+          celular = par[0]; guardarAmbos(K_ACT, normCodigo(par[1])); seguir(true);
+        }, function(){ probar(); });
+      }
+      function seguir(ok){
+        if (listo) return;
+        listo = true;
+        activada = ok;
+        if (!activada) celular = cels[0] || generarCodigoCelular();
+        guardarAmbos(K_CEL, celular);
+        if (activada){ if (leerHash()) limpiarHash(); return arrancar(); }
+        var h = leerHash();
+        if (h){
+          limpiarHash();
+          var malo = "Ese link de activación no corresponde a este celular. Si instalaste la app en la pantalla de inicio, ábrela desde su ícono y pega ahí el mensaje que te envió tu vendedor, o pídele uno nuevo.";
+          return primeroValido(candidatos(h), celular).then(function(c){
+            if (c){ activar(c); return arrancar(); }
+            pantalla(malo);
+          }, function(){ pantalla(malo); });
         }
+        pantalla("");
       }
-      if (!activada) celular = cels[0] || generarCodigoCelular();
-      guardarAmbos(K_CEL, celular);
-      if (activada){ if (leerHash()) limpiarHash(); return arrancar(); }
-      var h = leerHash();
-      if (h){
-        limpiarHash();
-        if (activacionValida(h, celular)){ activar(h); return arrancar(); }
-        return pantalla("Ese link de activación no corresponde a este celular. Pega aquí el código que te envió tu vendedor o pídele uno nuevo.");
-      }
-      pantalla("");
+      try { probar(); } catch(e){ seguir(false); }
     });
     });
   });
@@ -491,12 +580,13 @@ function armarPantalla(mensajeInicial, bloqueada){
       : '<h1>Activa tu app</h1>' +
         '<p class="act-suave" style="font-size:16px">Esta app es de uso personal.<br>Envía este código a tu vendedor por WhatsApp y te responderá con tu código de activación.</p>') +
     (almacenOk ? "" : '<div class="act-aviso">Este navegador no permite guardar datos, así que la app no podría recordar la activación. Ábrela desde el link oficial que te envió tu vendedor, no desde un archivo descargado.</div>') +
+    (FIRMA_PUB && !cripto() ? '<div class="act-aviso">Este navegador no puede revisar los códigos de activación. Abre la app desde el link oficial (https://ordenaito.cl) con Chrome o Safari actualizados.</div>' : '') +
     '<div class="act-card"><div class="act-suave" style="text-align:center">Código de tu celular</div>' +
     '<div class="act-cod" id="act-cel">' + esc(cel) + '</div>' +
     '<button type="button" class="act-btn" id="act-copiar">Copiar</button>' +
     '<a class="act-btn wa" id="act-wa" target="_blank" rel="noopener" href="https://wa.me/' + esc(WHATSAPP_VENDEDOR) + '?text=' + encodeURIComponent(texto) + '">Enviar código por WhatsApp</a></div>' +
     '<div class="act-card"><label for="act-in" style="font-weight:600">Pega aquí tu código de activación</label>' +
-    '<input id="act-in" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" aria-describedby="act-ayuda" style="margin-top:8px">' +
+    '<input id="act-in" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Pega aquí el mensaje" aria-describedby="act-ayuda" style="margin-top:8px">' +
     '<button type="button" class="act-btn" id="act-pegar">Pegar</button>' +
     '<p class="act-suave" id="act-ayuda">Puedes pegar el mensaje completo que te llegó: la app encuentra el código sola.' + (bloqueada ? ' Necesitas internet para reactivarla.' : '') + '</p>' +
     '<div class="act-err" id="act-err" role="alert"></div>' +
@@ -511,29 +601,38 @@ function conectarPantalla(el, err, inp, mensajeInicial, bloqueada){
   function mostrarError(m){ err.textContent = m; err.style.display = m ? "block" : "none"; }
   mostrarError(mensajeInicial);
   el.querySelector("#act-copiar").addEventListener("click", function(){ copiar(cel, this); });
-  function intentar(){
-    var v = extraerCodigo(inp.value) || normCodigo(inp.value);
-    if (!v){ return mostrarError("Escribe o pega tu código de activación."); }
-    if (!activacionValida(v, celular)){
-      return mostrarError("Ese código no es válido para este celular. Revisa que esté completo y sin errores, o pídele uno nuevo a tu vendedor.");
-    }
-    activar(v);
-    if (!bloqueada) return arrancar();
+  var bOk = el.querySelector("#act-ok"), textoOk = bloqueada ? "Reactivar" : "Activar";
+  function ocupado(si){ revisando = si; bOk.disabled = si; bOk.textContent = si ? "Revisando…" : textoOk; }
+  function intentar(lista){
     if (revisando) return;
-    revisando = true;
-    var bOk = el.querySelector("#act-ok"); bOk.disabled = true; bOk.textContent = "Revisando…";
-    mostrarError("");
-    verificarBloqueo(true, function(r){
-      revisando = false; bOk.disabled = false; bOk.textContent = "Reactivar";
-      if (r === "libre") return;
-      if (r === "bloqueado") return mostrarError("Tu vendedor todavía no quita el bloqueo. Puede tardar hasta una hora después de que te confirme; vuelve a tocar «Reactivar» más tarde.");
-      mostrarError("No se pudo revisar: necesitas internet para reactivar la app. Conéctate y vuelve a tocar «Reactivar».");
-    });
+    if (!lista || !lista.length){
+      lista = candidatos(inp.value);
+      var n = normCodigo(inp.value);
+      if (!lista.length && n) lista = [n];
+    }
+    if (!lista.length){ return mostrarError("Escribe o pega tu código de activación."); }
+    ocupado(true);
+    primeroValido(lista, celular).then(function(v){
+      if (!v){
+        ocupado(false);
+        return mostrarError("Ese código no es válido para este celular. Revisa que esté completo y sin errores, o pídele uno nuevo a tu vendedor.");
+      }
+      inp.value = formato(v);
+      activar(v);
+      if (!bloqueada){ ocupado(false); return arrancar(); }
+      mostrarError("");
+      verificarBloqueo(true, function(r){
+        ocupado(false);
+        if (r === "libre") return;
+        if (r === "bloqueado") return mostrarError("Tu vendedor todavía no quita el bloqueo. Puede tardar hasta una hora después de que te confirme; vuelve a tocar «Reactivar» más tarde.");
+        mostrarError("No se pudo revisar: necesitas internet para reactivar la app. Conéctate y vuelve a tocar «Reactivar».");
+      });
+    }, function(){ ocupado(false); mostrarError("No se pudo revisar el código. Vuelve a intentarlo."); });
   }
   function procesar(texto){
-    var c = extraerCodigo(texto);
-    if (c){ inp.value = conGuion(c); intentar(); }
-    return !!c;
+    var l = candidatos(texto);
+    if (l.length){ inp.value = formato(l[0]); intentar(l); }
+    return l.length > 0;
   }
   inp.addEventListener("input", function(){ procesar(inp.value); });
   inp.addEventListener("paste", function(e){
@@ -553,7 +652,7 @@ function conectarPantalla(el, err, inp, mensajeInicial, bloqueada){
       }, ayuda);
     } catch(e){ ayuda(); }
   });
-  el.querySelector("#act-ok").addEventListener("click", intentar);
+  bOk.addEventListener("click", function(){ intentar(); });
   inp.addEventListener("keydown", function(e){ if (e.key === "Enter") intentar(); });
 }
 return {
