@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ordenaito.cl/sitemap.xml
