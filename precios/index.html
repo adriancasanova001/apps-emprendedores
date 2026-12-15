@@ -756,8 +756,28 @@ function estilos(){
     "#act-pantalla input:focus,.act-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--primario,#0f766e) 45%,transparent);outline-offset:1px}" +
     ".act-err{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--mal-fondo,#fde4e4);color:var(--mal,#b91c1c);font-weight:600;font-size:15px}" +
     ".act-aviso{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--aviso-fondo,#fdf3d0);color:var(--aviso,#a16207);font-weight:600;font-size:15px}" +
+    ".act-compra{background:transparent;box-shadow:none;border-style:dashed;margin-top:28px}" +
+    ".act-compra h2{margin:0;font-size:17px}" +
+    ".act-btn.wa-linea{color:var(--ok,#15803d);border-color:currentColor}" +
     "@media (max-width:360px){.act-cod{font-size:28px;letter-spacing:1px}}";
   document.head.appendChild(s);
+}
+var SITIO_VENTA = "https://ordenaito.cl/";
+var VENTA = {
+  CALC:      { ancla: "calcula",   demo: "" },
+  AGENDA:    { ancla: "agenda",    demo: "agenda-de-horas-demo.html" },
+  COTIZADOR: { ancla: "cotizador", demo: "cotizador-demo.html" },
+  NEGOCIO:   { ancla: "negocio",   demo: "mi-negocio-demo.html" }
+};
+function bloqueCompra(){
+  var v = Object.prototype.hasOwnProperty.call(VENTA, APP_ID) ? VENTA[APP_ID] : null;
+  if (!v) return "";
+  var wa = "https://wa.me/" + WHATSAPP_VENDEDOR + "?text=" + encodeURIComponent("Hola, quiero comprar " + APP_NOMBRE + ".");
+  return '<div class="act-card act-compra" id="act-compra"><h2>¿Todavía no la compras?</h2>' +
+    '<p class="act-suave">' + (v.demo ? 'Mira el precio y el video, pruébala gratis o cómprala por WhatsApp.' : 'Mira el precio y el video, o cómprala por WhatsApp.') + '</p>' +
+    '<a class="act-btn" id="act-ver" target="_blank" rel="noopener" href="' + esc(SITIO_VENTA + "#" + v.ancla) + '">Ver precio y video</a>' +
+    (v.demo ? '<a class="act-btn" id="act-demo" target="_blank" rel="noopener" href="' + esc(SITIO_VENTA + "demo/" + v.demo) + '">Probar gratis</a>' : '') +
+    '<a class="act-btn wa-linea" id="act-comprar" target="_blank" rel="noopener" href="' + esc(wa) + '">Comprar por WhatsApp</a></div>';
 }
 function pantallaSuspension(){
   if (suspMostrada) return;
@@ -801,6 +821,7 @@ function armarPantalla(mensajeInicial, bloqueada){
     '<p class="act-suave" id="act-ayuda">Puedes pegar el mensaje completo que te llegó: la app encuentra el código sola.' + (bloqueada ? ' Necesitas internet para reactivarla.' : '') + '</p>' +
     '<div class="act-err" id="act-err" role="alert"></div>' +
     '<button type="button" class="act-btn pri" id="act-ok">' + (bloqueada ? 'Reactivar' : 'Activar') + '</button></div>' +
+    (bloqueada ? '' : bloqueCompra()) +
     '<p class="act-suave" style="text-align:center;margin-top:16px">' + esc(APP_NOMBRE) + '</p>' +
     '</div>';
   document.body.appendChild(el);
