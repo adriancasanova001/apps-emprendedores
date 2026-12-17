@@ -9,7 +9,7 @@
 var TEMAKEY = "ord_cot_tema";
 (function () { var t = "claro"; try { t = localStorage.getItem(TEMAKEY) || "claro"; } catch (e) {} if (t !== "auto") document.documentElement.setAttribute("data-tema", t === "oscuro" ? "oscuro" : "claro"); })();
 </script>
-<meta name="description" content="Arma cotizaciones en segundos desde el celular y envíalas por WhatsApp o PDF. Funciona sin internet.">
+<meta name="description" content="Arma cotizaciones en segundos desde el celular y envíalas por WhatsApp, correo o PDF. Funciona sin internet.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cotizador">
@@ -1130,7 +1130,7 @@ function seguimiento() {
 function vistaCots() {
   var mes = hoyISO().slice(0, 7), delMes = E.cots.filter(function (c) { return c.fecha.slice(0, 7) === mes; });
   var monto = delMes.reduce(function (s, c) { return s + calc(c).total; }, 0);
-  var h = '<section class="card hero"><span class="eyebrow">COTIZACIONES</span><h1>' + esc(E.neg.nombre || "Tu negocio") + '</h1><p class="sub">Arma una cotización en segundos y envíala por WhatsApp o PDF.</p><button class="btn cal" data-a="nueva">+ Nueva cotización</button></section>';
+  var h = '<section class="card hero"><span class="eyebrow">COTIZACIONES</span><h1>' + esc(E.neg.nombre || "Tu negocio") + '</h1><p class="sub">Arma una cotización en segundos y envíala por WhatsApp, correo o PDF.</p><button class="btn cal" data-a="nueva">+ Nueva cotización</button></section>';
   h += '<div class="stats"><div class="stat"><b>' + E.cots.length + "</b><span>cotizaciones</span></div><div class=\"stat\"><b>" + delMes.length + "</b><span>este mes</span></div><div class=\"stat\"><b class=\"av\" style=\"font-size:20px\">" + clp(monto) + "</b><span>cotizado en el mes</span></div></div>";
   h = lineaFranja() + h + lineaNovedades();
   if (DEMO) h += '<div class="alerta"><b>Versión de prueba:</b> puedes hacer ' + LIM_DEMO + " cotizaciones (llevas " + Math.min(demoUsadas(), LIM_DEMO) + '). Los PDF y mensajes salen con la marca DEMO.<a class="btn cal" style="width:100%;margin-top:8px" target="_blank" rel="noopener" href="' + linkComprar() + '">Comprar la versión completa</a></div>';
@@ -1173,7 +1173,7 @@ function pintarEd() {
   h += '<div class="card"><div class="paso">' + cn++ + " · Cliente" + (PRO ? " y trabajo" : "") + "</div>";
   h += '<label class="l" for="c-n">Nombre</label><input id="c-n" data-f="cli.n" maxlength="80" autocomplete="off" placeholder="' + (E.clientes.length ? "Escribe unas letras o toca para elegir" : "Ej.: Ana Pérez") + '" value="' + esc(c.cli.n) + '"><div id="sugCli" class="sug" role="listbox"></div>';
   h += '<div class="dos"><div><label class="l" for="c-t">Teléfono</label><input id="c-t" data-f="cli.tel" inputmode="tel" placeholder="+56 9…" value="' + esc(c.cli.tel) + '"></div><div><label class="l" for="c-r">RUT (opcional)</label><input id="c-r" data-f="cli.rut" placeholder="12.345.678-9" value="' + esc(c.cli.rut) + '"></div></div>';
-  h += '<label class="l" for="c-m">Correo (opcional)</label><input id="c-m" data-f="cli.mail" type="email" value="' + esc(c.cli.mail) + '">';
+  h += '<label class="l" for="c-m">Correo (para enviarle la cotización)</label><input id="c-m" data-f="cli.mail" type="email" value="' + esc(c.cli.mail) + '">';
   if (PRO) h += '<label class="l" for="c-p">Proyecto u obra</label><input id="c-p" data-f="proyecto" maxlength="90" placeholder="Ej.: Instalación eléctrica local 2" value="' + esc(c.proyecto) + '"><label class="l" for="c-l">Lugar</label><input id="c-l" data-f="lugar" maxlength="90" placeholder="Ej.: Temuco" value="' + esc(c.lugar) + '"><button class="btn" data-a="ultima">Cargar la última cotización de este cliente</button>';
   h += "</div>";
   RUBROS.forEach(function (r) { h += tarjetaRubro(r[0], r[1], r[2], cn++); });
@@ -1300,6 +1300,25 @@ function textoWA(c) {
   L.push(""); L.push("_Esta cotización no es una boleta ni factura del SII._");
   return L.join("\n");
 }
+function mailtoDe(para, asunto, cuerpo) { return "mailto:" + encodeURIComponent(para || "").replace(/%40/g, "@") + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(cuerpo); }
+function asuntoCot(c) { return "Cotización " + c.num + (E.neg.nombre ? " - " + E.neg.nombre : ""); }
+function cuerpoCot(c) {
+  var t = textoWA(c).replace(/\*/g, "").replace(/^_(.*)_$/gm, "$1");
+  return "Hola" + (c.cli.n ? " " + c.cli.n : "") + ",\n\nTe envío la cotización adjunta en PDF.\n\n" + t + "\n\nSaludos" + (E.neg.nombre ? ",\n" + E.neg.nombre : ".");
+}
+function enviarCorreo() {
+  var f; try { f = hacerPDF(ed); } catch (e) { return aviso("No pude armar el PDF. Revisa los datos."); }
+  var para = (ed.cli.mail || "").trim(), asunto = asuntoCot(ed), cuerpo = cuerpoCot(ed);
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) {
+    if (para && navigator.clipboard) navigator.clipboard.writeText(para).catch(function () {});
+    navigator.share({ files: [f], title: asunto, text: cuerpo }).catch(function () {});
+    aviso(para ? "Elige tu correo. El correo del cliente quedó copiado: pégalo en «Para»." : "Elige tu correo y escribe a quién se lo mandas.");
+    return;
+  }
+  bajar(f);
+  var a = document.createElement("a"); a.href = mailtoDe(para, asunto, cuerpo); document.body.appendChild(a); a.click(); a.remove();
+  aviso("Se descargó el PDF: adjúntalo en el correo que se abrió.");
+}
 function datosPDF(c) {
   var logo = null;
   if (E.neg.logo && E.neg.logoW) { try { var b = atob(E.neg.logo.split(",")[1]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); logo = { bytes: u, w: E.neg.logoW, h: E.neg.logoH }; } catch (e) { logo = null; } }
@@ -1323,7 +1342,9 @@ function abrirEnviar() {
   guardarEd(true);
   var r = calc(ed), h = "<h2>Enviar " + esc(ed.num) + "</h2><p class=\"nota\">" + esc(ed.cli.n || "Sin cliente") + " · <b>" + clp(r.total) + "</b></p>";
   h += '<a class="btn wa" data-a="wa" target="_blank" rel="noopener" href="https://wa.me/' + telWA(ed.cli.tel) + "?text=" + encodeURIComponent(textoWA(ed)) + '">Enviar texto por WhatsApp</a>' + lineaBotonEnviar();
-  h += '<button class="btn pri" data-a="pdfCompartir">Compartir PDF</button><button class="btn" data-a="pdfBajar">Descargar PDF</button><button class="btn" data-a="copiarTxt">Copiar texto</button>';
+  h += '<button class="btn pri" data-a="correo">✉️ Enviar por correo</button>';
+  h += '<p class="nota">' + (ed.cli.mail ? "Para: " + esc(ed.cli.mail) : "Agrega el correo del cliente para que salga solo.") + "</p>";
+  h += '<button class="btn" data-a="pdfCompartir">Compartir PDF</button><button class="btn" data-a="pdfBajar">Descargar PDF</button><button class="btn" data-a="copiarTxt">Copiar texto</button>';
   if (PRO) {
     h += '<label class="l" for="st">Estado</label><select id="st" data-f="estado">' + Object.keys(ESTADOS).filter(function (k) { return k !== "vencida"; }).map(function (k) { return '<option value="' + k + '"' + (ed.estado === k ? " selected" : "") + ">" + ESTADOS[k] + "</option>"; }).join("") + "</select>";
   }
@@ -1595,7 +1616,7 @@ var PASOS = (function () {
   }
   p.push({ t: "Descuento, IVA y validez", x: "Elige un descuento, si tus precios <b>llevan IVA o no</b> (la app calcula neto, IVA y total) y por cuántos días vale la cotización." + (PRO ? " También el anticipo." : ""), el: tarjetaEd(PRO ? 4 : 2), pre: asegurarEd });
   if (PRO) p.push({ t: "Tu margen, a la vista 🚦", x: "Con el <b>costo</b> de cada ítem, aquí ves cuánto ganas. Verde: bien. Amarillo: ojo. Rojo: ganas muy poco. Es solo para ti: <b>no sale en el PDF</b>.", el: tarjetaEd(5), pre: asegurarEd });
-  p.push({ t: "Total y envío", x: "Siempre ves el <b>total</b> abajo. Al terminar toca <b>«Enviar»</b>: mándalo por WhatsApp o como PDF" + (PRO ? " en tabla, con tu logo, anticipo y condiciones" : " con tu logo") + ". Siempre dice que no es boleta ni factura del SII.", el: sel(".barra"), pre: asegurarEd });
+  p.push({ t: "Total y envío", x: "Siempre ves el <b>total</b> abajo. Al terminar toca <b>«Enviar»</b>: mándalo por WhatsApp, por correo o como PDF" + (PRO ? " en tabla, con tu logo, anticipo y condiciones" : " con tu logo") + ". Siempre dice que no es boleta ni factura del SII.", el: sel(".barra"), pre: asegurarEd });
   if (PRO) p.push({ t: "Tu catálogo", x: "Aquí cargas tus precios: <b>uno por uno</b>, <b>importando tu Excel</b> o con un <b>catálogo de ejemplo</b>. Se llena solo cada vez que cotizas.", el: sel('[data-a="impXls"]'), pre: function () { irTab("cat"); } });
   p.push({ t: "Tu logo y tu negocio", x: "En Ajustes sube tu <b>logo</b>, pon tu nombre y tu color. Así tus cotizaciones se ven profesionales." + (PRO ? " Ahí también dejas tus condiciones y datos de pago." : ""), el: sel('[data-a="logo"]'), pre: function () { irTab("aj"); } });
   p.push({ t: "Aquí está la ayuda", x: "En <b>Ayuda</b> hay respuestas a las dudas más comunes y puedes <b>repetir este tutorial</b> cuando quieras.", el: sel('#tabs [data-t="ayuda"]'), pre: function () { irTab("ayuda"); } });
@@ -1669,7 +1690,7 @@ function novedades() {
 function vistaAyuda() {
   function d(t, c, ab) { return "<details" + (ab ? " open" : "") + "><summary>" + t + "</summary><div>" + c + "</div></details>"; }
   var h = '<div class="cab"><h1>Ayuda</h1></div><button class="btn pri" data-a="verTut" style="margin:0 0 14px">▶ Ver el tutorial otra vez</button><div class="card ayuda">';
-  h += d("Cómo hago una cotización", "<ol><li>En <b>Cotizar</b> toca «Nueva cotización».</li><li>Escribe el cliente (si ya lo cotizaste antes, se completa solo).</li><li>Agrega lo que vendes: nombre, cantidad con − y +, y precio.</li><li>Elige descuento, IVA y validez.</li><li>Toca <b>Enviar</b>: WhatsApp o PDF.</li></ol>", 1);
+  h += d("Cómo hago una cotización", "<ol><li>En <b>Cotizar</b> toca «Nueva cotización».</li><li>Escribe el cliente (si ya lo cotizaste antes, se completa solo).</li><li>Agrega lo que vendes: nombre, cantidad con − y +, y precio.</li><li>Elige descuento, IVA y validez.</li><li>Toca <b>Enviar</b>: WhatsApp, correo o PDF. Con «Enviar por correo» se abre tu aplicación de correo con el asunto y el mensaje listos; en el celular va con el PDF adjunto.</li></ol>", 1);
   if (PRO) h += d("Para qué sirve el catálogo", "<p>Es tu lista guardada de productos y servicios, con precio y costo. <b>Se llena sola</b>: cada ítem que usas en una cotización queda guardado.</p><p>Cuando armes otra cotización, escribe unas letras en el buscador de la sección (por ejemplo «tablero») y toca el resultado: se agrega con su precio. También puedes agregar o corregir ítems en la pestaña <b>Catálogo</b>.</p><p>Si cambias un precio en una cotización, el catálogo se actualiza.</p><p><b>Cargar muchos de una vez:</b> en la pestaña Catálogo toca «Descargar plantilla», llénala en Excel (Nombre, Tipo, Precio, Costo) y súbela con «Importar desde Excel o CSV». Sirven archivos .xlsx y .csv. O elige «Usar un catálogo de ejemplo» y cambia los precios por los tuyos.</p>");
   h += d("Mi logo en el PDF", "<p>Ve a <b>Ajustes → Tu negocio → Subir logo</b> y elige la imagen desde tu galería. Aparece arriba en la app y en el PDF que le envías a tu cliente. Mejor si es cuadrado o horizontal y con fondo blanco.</p><button class=\"btn\" data-a=\"irAj\">Ir a Ajustes</button>");
   h += d("IVA: cuál elegir", "<p><b>No incluyen IVA:</b> tus precios son netos y la app suma el 19 %.</p><p><b>Ya incluyen IVA:</b> tus precios son finales y la app separa neto e IVA.</p><p><b>Exentos:</b> servicios sin IVA.</p>");
@@ -1726,6 +1747,7 @@ document.addEventListener("click", function (e) {
   else if (a === "eliminar") { if (soloLectura()) return hojaPausa(); if (confirm("¿Eliminar esta cotización? No se puede deshacer.")) { E.cots = E.cots.filter(function (x) { return x.id !== ed.id; }); guardar(); cerrarEd(); } }
   else if (a === "enviar") abrirEnviar();
   else if (a === "wa") { marcarEnviada(); }
+  else if (a === "correo") { marcarEnviada(); enviarCorreo(); }
   else if (a === "pdfCompartir") { marcarEnviada(); compartirPDF(); }
   else if (a === "pdfBajar") { marcarEnviada(); try { bajar(hacerPDF(ed)); aviso("PDF descargado."); } catch (er) { aviso("No pude armar el PDF."); } }
   else if (a === "copiarTxt") { var tx = textoWA(ed); marcarEnviada(); (navigator.clipboard ? navigator.clipboard.writeText(tx) : Promise.reject()).then(function () { aviso("Texto copiado."); }, function () { aviso("No pude copiar. Usa el botón de WhatsApp."); }); }

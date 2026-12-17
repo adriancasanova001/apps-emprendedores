@@ -1,7 +1,7 @@
 {
   "name": "Cotizador",
   "short_name": "Cotizador",
-  "description": "Cotizaciones en segundos desde el celular, con envío por WhatsApp y PDF. Funciona sin internet.",
+  "description": "Cotizaciones en segundos desde el celular, con envío por WhatsApp, correo y PDF. Funciona sin internet.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
