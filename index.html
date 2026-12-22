@@ -70,9 +70,6 @@ img,svg{max-width:100%}
 .cabecera .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
 .cabecera a.logo{display:block;line-height:0}
 .cabecera .logo svg{height:38px;width:auto;max-width:100%}
-.banner-sorteo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;padding:10px 16px;background:#f59e0b;color:#1c1917;text-align:center;text-decoration:none;font-weight:800;font-size:15px;line-height:1.3}
-.banner-sorteo .bs-s{font-weight:700;font-size:14px}
-.banner-sorteo:hover,.banner-sorteo:focus-visible{background:#fbbf24}
 .logo-oscuro{display:none}
 @media not all{ .logo-claro{display:none} .logo-oscuro{display:block} }
 .menu{display:none;gap:6px;align-items:center}
@@ -483,7 +480,6 @@ footer .sep{margin:0 8px}
     <a href="ayuda/"><svg class="ic"><use href="#i-help"/></svg>Ayuda</a>
   </nav>
 </div></header>
-<a class="banner-sorteo" href="sorteo/"><span class="bs-t">🎁 Sorteo «Gana tu app gratis»</span><span class="bs-s">Gana 1 mes de Agenda al Día o Cotizador Pro · Ver bases y cómo participar →</span></a>
 
 <main>
 <div class="vista" data-vista="inicio">
@@ -549,7 +545,7 @@ footer .sep{margin:0 8px}
       <div class="app-card-txt">
         <span class="etiqueta ambar"><svg class="ic"><use href="#i-play"/></svg> Nueva · Demo gratis</span>
         <h3>Cotizador</h3>
-        <p>Arma cotizaciones con tu logo, mándalas en PDF por WhatsApp y sabe cuánto ganas en cada una.</p>
+        <p>Arma cotizaciones con tu logo, mándalas en PDF por WhatsApp o por correo y sabe cuánto ganas en cada una.</p>
         <span class="desde">Desde <b>$9.990</b> · Cotizador Pro $3.990 al mes</span>
         <span class="btn verde">Ver el Cotizador</span>
       </div>
@@ -932,7 +928,7 @@ footer .sep{margin:0 8px}
       <div class="tel"><div class="pantalla">
         <picture class="on" data-t="Resumen" data-d="Cuánto cotizaste, cuánto te aceptaron y a quién darle seguimiento."><img src="img/cot-lista.webp" alt="Cotizador: resumen de cotizaciones, aceptadas y monto cotizado" width="1170" height="2532" decoding="async"></picture>
         <picture data-t="Ítems" data-d="Cantidad, precio y costo de cada ítem. Tu margen, al tiro."><img src="img/cot-items.webp" alt="Cotizador: ítems con cantidad, precio y costo" width="1170" height="2532" decoding="async" loading="lazy"></picture>
-        <picture data-t="Enviar" data-d="WhatsApp, PDF o copiar texto, en un toque."><img src="img/cot-enviar.webp" alt="Cotizador: enviar por WhatsApp, compartir PDF o copiar texto" width="1170" height="2532" decoding="async" loading="lazy"></picture>
+        <picture data-t="Enviar" data-d="Por WhatsApp o por correo, PDF o copiar texto."><img src="img/cot-enviar.webp" alt="Cotizador: enviar por WhatsApp o por correo, compartir PDF o copiar texto" width="1170" height="2532" decoding="async" loading="lazy"></picture>
         <picture data-t="Clientes" data-d="Tus clientes guardados, listos para la próxima cotización."><img src="img/cot-clientes.webp" alt="Cotizador: lista de clientes guardados" width="1170" height="2532" decoding="async" loading="lazy"></picture>
       </div></div>
       <div class="pie"><b>Tus cotizaciones, al día</b><span>Cuánto cotizaste, cuánto te aceptaron y a quién darle seguimiento.</span></div>
@@ -942,11 +938,11 @@ footer .sep{margin:0 8px}
       <div class="cab" style="margin-bottom:24px">
         <span class="etiqueta"><svg class="ic"><use href="#i-doc"/></svg> Nueva · Con demo gratis</span>
         <h2>Cotizador</h2>
-        <p>Deja de armar cotizaciones en Word o en un cuaderno. Anota lo que vendes, y listo: un PDF con tu logo y tus colores para mandar por WhatsApp. Sirve para servicios, ventas, eventos, obras y todo negocio que cotiza.</p>
+        <p>Deja de armar cotizaciones en Word o en un cuaderno. Anota lo que vendes, y listo: un PDF con tu logo y tus colores para mandar por WhatsApp o por correo. Sirve para servicios, ventas, eventos, obras y todo negocio que cotiza.</p>
       </div>
       <ul class="lista">
         <li><svg class="ic"><use href="#i-doc"/></svg><div><b>PDF profesional con tu marca</b><span>Tu logo, tu color y tus datos. Con tabla, subtotales, IVA y condiciones.</span></div></li>
-        <li><svg class="ic"><use href="#i-send"/></svg><div><b>Se envía en segundos</b><span>Por WhatsApp (texto o PDF), compartido o copiado. Sin salir de la app.</span></div></li>
+        <li><svg class="ic"><use href="#i-send"/></svg><div><b>Se envía en segundos</b><span>Por WhatsApp o por correo, o compartiendo el PDF. Con correo se abre el tuyo: en el celular va con el PDF adjunto y en computador lo adjuntas tú.</span></div></li>
         <li><svg class="ic"><use href="#i-trend"/></svg><div><b>Sabes si estás ganando</b><span>Anota tu costo y ve tu margen con semáforo. Esa parte es solo tuya: no sale en el PDF.</span></div></li>
         <li><svg class="ic"><use href="#i-pct"/></svg><div><b>IVA y honorarios bien hechos</b><span>Más IVA, IVA incluido o exento, y también valor bruto de boleta de honorarios.</span></div></li>
         <li><svg class="ic"><use href="#i-bell"/></svg><div><b>Seguimiento de lo enviado</b><span>Te avisa qué cotizaciones llevan días sin respuesta y te deja recordarlas por WhatsApp.</span></div></li>
@@ -979,7 +975,7 @@ footer .sep{margin:0 8px}
       <ol class="pasitos">
         <li>Anotas lo que vendes<span>Cliente, ítems, descuento e IVA.</span></li>
         <li>Ves tu total y tu margen<span>Con semáforo, solo para ti.</span></li>
-        <li>Envías el PDF con tu marca<span>Por WhatsApp, en un toque.</span></li>
+        <li>Envías el PDF con tu marca<span>Por WhatsApp o por correo.</span></li>
       </ol>
       <a class="btn acento" href="#demo-cotizador">Probar la demo gratis</a>
     </div>
@@ -1005,23 +1001,23 @@ footer .sep{margin:0 8px}
     <div class="cab centro rev">
       <span class="etiqueta ambar"><svg class="ic"><use href="#i-send"/></svg> Cotizador Pro · en línea</span>
       <h2>Tu cliente la acepta desde su celular</h2>
-      <p>Le mandas un link por WhatsApp. Tu cliente ve la cotización y el PDF con tu marca, y la acepta, la rechaza o te pide cambios con un comentario. Tú ves su respuesta en tu app.</p>
+      <p>Le mandas un link por WhatsApp o por correo. Tu cliente ve la cotización y el PDF con tu marca, y la acepta, la rechaza o te pide cambios con un comentario. Tú ves su respuesta en tu app.</p>
     </div>
     <div class="app">
       <div class="carr rev" data-carr>
         <div class="tel"><div class="pantalla">
-          <picture class="on" data-t="Le llega el link" data-d="Un mensaje por WhatsApp con su cotización."><img src="img/lin-chat.webp" alt="El cliente recibe por WhatsApp el link de la cotización" width="1170" height="2532" decoding="async"></picture>
+          <picture class="on" data-t="Le llega el link" data-d="Un mensaje por WhatsApp o por correo con su cotización."><img src="img/lin-chat.webp" alt="El cliente recibe por WhatsApp el link de la cotización" width="1170" height="2532" decoding="async"></picture>
           <picture data-t="La ve con tu marca" data-d="Tu logo, tus colores y el PDF, en su celular."><img src="img/cli-cotizacion.webp" alt="El cliente ve la cotización con la marca del negocio y puede descargar el PDF" width="1170" height="2532" decoding="async" loading="lazy"></picture>
           <picture data-t="Responde en línea" data-d="Acepta, rechaza o pide cambios con un comentario."><img src="img/cli-responder.webp" alt="El cliente acepta, rechaza o pide cambios con un comentario" width="1170" height="2532" decoding="async" loading="lazy"></picture>
           <picture data-t="Te avisa" data-d="Con un toque te avisa por WhatsApp."><img src="img/cli-listo.webp" alt="Al responder, el cliente avisa al negocio por WhatsApp" width="1170" height="2532" decoding="async" loading="lazy"></picture>
           <picture data-t="Lo ves en tu app" data-d="Sus respuestas llegan a tus novedades."><img src="img/lin-aviso.webp" alt="El dueño ve la respuesta en las novedades de su app" width="1170" height="2532" decoding="async" loading="lazy"></picture>
         </div></div>
-        <div class="pie"><b>Le llega el link</b><span>Un mensaje por WhatsApp con su cotización.</span></div>
+        <div class="pie"><b>Le llega el link</b><span>Un mensaje por WhatsApp o por correo con su cotización.</span></div>
         <div class="puntos"></div>
       </div>
       <div class="rev">
         <ul class="lista">
-          <li><svg class="ic"><use href="#i-send"/></svg><div><b>Un link por WhatsApp</b><span>Tocas «Enviar link» y la app te abre WhatsApp con el mensaje listo.</span></div></li>
+          <li><svg class="ic"><use href="#i-send"/></svg><div><b>Un link por WhatsApp o por correo</b><span>Tocas «Enviar link», eliges cuál y se abre con el mensaje listo.</span></div></li>
           <li><svg class="ic"><use href="#i-doc"/></svg><div><b>La ve y baja el PDF en su celular</b><span>Con tu logo, tus colores y tus datos. Sin instalar nada.</span></div></li>
           <li><svg class="ic"><use href="#i-chat"/></svg><div><b>Acepta, rechaza o pide cambios</b><span>Con un comentario, y te avisa por WhatsApp con un toque.</span></div></li>
           <li><svg class="ic"><use href="#i-bell"/></svg><div><b>Lo ves en tu app</b><span>Sus respuestas llegan a tus novedades cuando abres la app.</span></div></li>
@@ -1069,7 +1065,7 @@ footer .sep{margin:0 8px}
       <p class="unico">Pago único. Sin mensualidad.</p>
       <ul>
         <li>PDF con tu logo, tu color y tus datos</li>
-        <li>Envío por WhatsApp (texto o PDF)</li>
+        <li>Envío por WhatsApp o por correo, y PDF</li>
         <li>Margen, catálogo con tu Excel y seguimiento</li>
         <li>Funciona sin internet</li>
         <li>Activación en 1 celular y actualizaciones sin costo</li>
@@ -1084,7 +1080,7 @@ footer .sep{margin:0 8px}
       <p class="unico">Al mes. App aparte, en línea. Se activa con un link personal que te enviamos.</p>
       <ul>
         <li>Todo lo del Cotizador</li>
-        <li>Link por WhatsApp: tu cliente ve la cotización y el PDF</li>
+        <li>Link por WhatsApp o por correo: tu cliente ve la cotización y el PDF</li>
         <li>Acepta, rechaza o pide cambios con un comentario</li>
         <li>Respuestas en tu app y aviso por WhatsApp</li>
         <li>Sincroniza hasta 2 celulares</li>
@@ -1102,7 +1098,7 @@ footer .sep{margin:0 8px}
         <tr><th scope="row">Precio</th><td>$9.990 pago único</td><td>$3.990 al mes</td></tr>
         <tr><th scope="row">Cómo se activa</th><td>Código en tu celular</td><td>Link personal que te enviamos</td></tr>
         <tr><th scope="row">PDF con tu logo, color y datos</th><td class="si">Sí</td><td class="si">Sí</td></tr>
-        <tr><th scope="row">Envío por WhatsApp (texto o PDF)</th><td class="si">Sí</td><td class="si">Sí</td></tr>
+        <tr><th scope="row">Envío por WhatsApp o por correo, y PDF</th><td class="si">Sí</td><td class="si">Sí</td></tr>
         <tr><th scope="row">Margen, catálogo con Excel y seguimiento</th><td class="si">Sí</td><td class="si">Sí</td></tr>
         <tr><th scope="row">Funciona sin internet</th><td class="si">Sí</td><td>Sí, pero el link necesita internet</td></tr>
         <tr><th scope="row">Link para que tu cliente vea la cotización y el PDF</th><td class="no">No</td><td class="si">Sí</td></tr>
