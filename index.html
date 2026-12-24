@@ -1554,7 +1554,12 @@ footer .sep{margin:0 8px}
     if (id === "inicio" || id === "calcula" || id === "agenda" || id === "cotizador" || id === "negocio" || id === "taller" || id === "catalogo") { mostrar(id); window.scrollTo(0, 0); return; }
     var el = document.getElementById(id), v = el && el.closest(".vista");
     mostrar(v ? v.getAttribute("data-vista") : "inicio");
-    if (el) setTimeout(function () { el.scrollIntoView(); }, 40);
+
+    if (el) {
+      var saltar = function () { try { el.scrollIntoView({ behavior: "instant", block: "start" }); } catch (e) { el.scrollIntoView(); } };
+      setTimeout(saltar, 40);
+      if (document.readyState !== "complete") window.addEventListener("load", function () { setTimeout(saltar, 60); }, { once: true });
+    }
   }
   window.addEventListener("hashchange", ruta);
   ruta();
